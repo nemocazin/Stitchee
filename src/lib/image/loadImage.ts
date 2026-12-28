@@ -1,0 +1,54 @@
+import { err, errAsync, ok, ResultAsync } from 'neverthrow';
+
+/** Extensions of the images that can be imported. */
+export const ACCEPTED_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
+
+// Beyond this size, browsers silently draw nothing on a canvas.
+const MAX_SIDE = 16_384;
+const MAX_PIXELS = 100_000_000;
+
+/** Reason why an image cannot be imported. */
+export type ImageError = 'tooLarge' | 'unreadable' | 'unsupported';
+
+/**
+ * Checks if the extension of a file is accepted.
+ * @param fileName The name of the file.
+ * @returns True if the file has an accepted extension, whatever its case.
+ */
+function hasAcceptedExtension(fileName: string): boolean {
+    const lowerCaseName = fileName.toLowerCase();
+    return ACCEPTED_EXTENSIONS.some(extension => lowerCaseName.endsWith(extension));
+}
+
+/**
+ * Checks if an image is too large to be drawn on a canvas.
+ * @param image The image to check.
+ * @returns True if the image is too large.
+ */
+function isTooLarge(image: ImageBitmap): boolean {
+    const longestSide = Math.max(image.width, image.height);
+    const pixelCount = image.width * image.height;
+    return longestSide > MAX_SIDE || pixelCount > MAX_PIXELS;
+}
+
+/**
+ * Reads and decodes an image file.
+ * @param file The file to load.
+ * @returns The decoded image, or an error if the file is not a supported image, is damaged, or is too large.
+ */
+export function loadImage(file: File): ResultAsync<ImageBitmap, ImageError> {
+    if (!hasAcceptedExtension(file.name)) {
+        return errAsync('unsupported');
+    }
+
+    // The extension proves nothing: decoding fails if the content is not an image.
+    const decodedImage = ResultAsync.fromPromise(createImageBitmap(file), (): ImageError => 'unreadable');
+
+    return decodedImage.andThen(image => {
+        if (isTooLarge(image)) {
+            image.close();
+            return err<ImageBitmap, ImageError>('tooLarge');
+        }
+        return ok(image);
+    });
+}

@@ -6,8 +6,8 @@
     "import_action": "Drop an image here",
     "import_hint": "or click to browse. PNG or JPG",
     "import_replace": "Drop or click to replace",
-    "import_invalid": "Only PNG and JPG files are supported.",
     "resolution": "Resolution",
+    "max_colors": "Max colors",
     "shape": "Shape",
     "shape_circle": "Circle",
     "shape_square": "Square",
@@ -26,5 +26,17 @@
     "canvas_label": "Cross stitch pattern",
     "colors": "Colors",
     "colors_stitches": "{count} stitches",
-    "colors_code": "DMC {code}"
+    "error_unsupported_title": "Unsupported file format",
+    "error_unsupported_description": "\"{name}\" cannot be imported. Choose a PNG or JPG image.",
+    "error_unreadable_title": "This image cannot be opened",
+    "error_unreadable_description": "\"{name}\" is damaged or is not really an image. Try another PNG or JPG file.",
+    "error_too_large_title": "This image is too large",
+    "error_too_large_description": "\"{name}\" is over 100 megapixels or 16,384 pixels on one side. Reduce its size, then import it again.",
+    "error_close": "OK",
+    "resolution_size": "{columns} × {rows} stitches",
+    "canvas_empty_title": "No pattern yet",
+    "canvas_empty_hint": "Import an image to turn it into a cross stitch pattern.",
+    "colors_stitch": "1 stitch",
+    "colors_empty": "The colors of the pattern will be listed here.",
+    "error_out_of_memory": "This pattern is too large to be displayed. Lower the resolution."
 }

@@ -8,6 +8,7 @@ import { contextBridge } from 'electron';
 import { ipcApi } from './ipc/api';
 
 // Extend the global Window interface to include the IPC API.
+// This has to be an interface: a type cannot extend an existing one.
 declare global {
     interface Window {
         ipc: typeof ipcApi;

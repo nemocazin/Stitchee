@@ -1,10 +1,8 @@
-import { app, BrowserWindow, protocol, net, ipcMain, screen } from 'electron';
+import { app, BrowserWindow, protocol, net, screen } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { pathToFileURL } from 'node:url';
 import { initializeLogging } from './lib/log';
-import { pingChannel } from './ipc/channels/pingChannel';
-import { lifesignChannel } from './ipc/channels/lifesignChannel';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -62,15 +60,6 @@ function registerAppProtocol() {
 }
 
 /**
- * Registers all IPC channels with the main process.
- * Each channel is defined in the `src/main/ipc/channels` directory and should have a corresponding register function.
- * This function is called in the main process when the app is ready to set up all IPC channels before creating the main window.
- */
-function registerIpcChannels() {
-    pingChannel.register(ipcMain);
-}
-
-/**
  * Creates the main application window and loads the appropriate URL based on the environment (development or production).
  * In development mode, it loads the Vite dev server URL and opens the DevTools.
  * In production mode, it loads the 'app://' URL which serves the built renderer files.
@@ -111,16 +100,10 @@ function createMainWindow(): BrowserWindow {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
-    registerIpcChannels();
     if (!MAIN_WINDOW_VITE_DEV_SERVER_URL) {
         registerAppProtocol();
     }
-    const mainWindow = createMainWindow();
-
-    // TODO: REMOVE TEST - Send a lifesign message to the renderer every 5 seconds to demonstrate main-to-renderer IPC.
-    setInterval(() => {
-        lifesignChannel.send(mainWindow, { lifesign: 'ok' });
-    }, 5000);
+    createMainWindow();
 });
 
 // Quit when all windows are closed, except on macOS. There, it's common

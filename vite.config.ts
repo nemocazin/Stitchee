@@ -21,6 +21,7 @@ export default defineConfig({
         projects: [
             {
                 extends: './vite.config.ts',
+                optimizeDeps: { entries: ['src/**/*.{svelte,ts}'] },
                 test: {
                     name: 'renderer',
                     browser: {
@@ -33,7 +34,7 @@ export default defineConfig({
                             },
                         ],
                     },
-                    include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+                    include: ['src/**/*.{test,spec}.{js,ts}'],
                     exclude: ['src/lib/server/**'],
                 },
             },
