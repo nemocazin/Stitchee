@@ -21,7 +21,8 @@ export default defineConfig({
         projects: [
             {
                 extends: './vite.config.ts',
-                optimizeDeps: { entries: ['src/**/*.{svelte,ts}'] },
+                // Icons are not bundled in advance, so that a new one does not cause a reload either.
+                optimizeDeps: { entries: ['src/**/*.{svelte,ts}'], exclude: ['@lucide/svelte'] },
                 test: {
                     name: 'renderer',
                     browser: {

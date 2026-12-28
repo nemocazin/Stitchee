@@ -1,4 +1,4 @@
-import type { Pattern } from './pattern';
+import type { DisplayMode, Pattern, Stitch, StitchLayer } from './pattern';
 
 // The fabric keeps the same colors in dark mode, so that threads always look the same.
 const FABRIC_COLOR = '#fffdfb';
@@ -15,15 +15,53 @@ const BOLD_GRID_STEP = 10;
 /** Grid lines closer than this are not drawn, in CSS pixels. */
 const MIN_GRID_SPACING = 5;
 
-/** Below this size in device pixels, a cross cannot be told apart from a square. */
-const MIN_CROSS_SIZE = 4;
+/** Below this size in device pixels, a stitch cannot be told apart from a square. */
+const MIN_STITCH_SIZE = 4;
 
-/** Size of the largest cross stencil, in device pixels. It is enlarged for larger stitches. */
+/** Size of the largest stencil, in device pixels. It is enlarged for larger stitches. */
 const MAX_STENCIL_SIZE = 256;
+
+/**
+ * A straight line of thread, in a cell whose sides are 1 long.
+ * @property end The position of the end of the line.
+ * @property start The position of the start of the line.
+ */
+type ThreadLine = {
+    end: [x: number, y: number];
+    start: [x: number, y: number];
+};
+
+// Diagonals do not reach the corners of the cell, so that crosses do not touch.
+const DIAGONAL_WIDTH = 0.3;
+const DIAGONAL_DOWN: ThreadLine = { end: [0.8, 0.8], start: [0.2, 0.2] };
+const DIAGONAL_UP: ThreadLine = { end: [0.8, 0.2], start: [0.2, 0.8] };
+
+// Edges take the whole side of the cell, so that they form a continuous line with the next cells.
+const EDGE_WIDTH = 0.2;
+const TOP_EDGE: ThreadLine = { end: [1, 0.1], start: [0, 0.1] };
+const RIGHT_EDGE: ThreadLine = { end: [0.9, 1], start: [0.9, 0] };
+const BOTTOM_EDGE: ThreadLine = { end: [1, 0.9], start: [0, 0.9] };
+const LEFT_EDGE: ThreadLine = { end: [0.1, 1], start: [0.1, 0] };
+
+/** Lines of thread of each stitch. */
+const STITCH_LINES: Record<Stitch, ThreadLine[]> = {
+    bottom: [BOTTOM_EDGE],
+    bottomLeft: [BOTTOM_EDGE, LEFT_EDGE],
+    bottomRight: [BOTTOM_EDGE, RIGHT_EDGE],
+    cross: [DIAGONAL_DOWN, DIAGONAL_UP],
+    diagonalDown: [DIAGONAL_DOWN],
+    diagonalUp: [DIAGONAL_UP],
+    left: [LEFT_EDGE],
+    right: [RIGHT_EDGE],
+    top: [TOP_EDGE],
+    topLeft: [TOP_EDGE, LEFT_EDGE],
+    topRight: [TOP_EDGE, RIGHT_EDGE],
+};
 
 /**
  * The view in which a pattern is drawn. Everything is in CSS pixels.
  * @property cell The size of a stitch.
+ * @property displayMode How the pattern is displayed.
  * @property height The height of the view.
  * @property pixelRatio The number of device pixels per CSS pixel.
  * @property width The width of the view.
@@ -32,6 +70,7 @@ const MAX_STENCIL_SIZE = 256;
  */
 export type PatternView = {
     cell: number;
+    displayMode: DisplayMode;
     height: number;
     pixelRatio: number;
     width: number;
@@ -131,85 +170,134 @@ function drawGridLines(
 }
 
 /**
- * Creates the image of a single cross.
- * @param size The size of the cross, in device pixels.
- * @returns The image of the cross.
+ * Checks if a stitch only has diagonal lines.
+ * @param stitch The stitch to check.
+ * @returns True for a cross or a diagonal, false for an edge.
  */
-function createCrossStencil(size: number): OffscreenCanvas {
+function isDiagonalStitch(stitch: Stitch): boolean {
+    return stitch === 'cross' || stitch === 'diagonalDown' || stitch === 'diagonalUp';
+}
+
+/**
+ * Creates the image of a single stitch.
+ * @param stitch The stitch to draw.
+ * @param size The size of the stitch, in device pixels.
+ * @returns The image of the stitch.
+ */
+function createStencil(stitch: Stitch, size: number): OffscreenCanvas {
     const stencil = new OffscreenCanvas(size, size);
     const context = stencil.getContext('2d');
-    if (context) {
-        // Leave some space on each side, so that crosses do not touch.
-        const start = size * 0.2;
-        const end = size * 0.8;
-        context.lineWidth = size * 0.3;
-        context.lineCap = 'round';
-
-        // Draw the two diagonals.
-        context.moveTo(start, start);
-        context.lineTo(end, end);
-        context.moveTo(end, start);
-        context.lineTo(start, end);
-        context.stroke();
+    if (!context) {
+        return stencil;
     }
+
+    context.scale(size, size);
+    if (isDiagonalStitch(stitch)) {
+        context.lineWidth = DIAGONAL_WIDTH;
+        context.lineCap = 'round';
+    } else {
+        context.lineWidth = EDGE_WIDTH;
+    }
+
+    for (const { end, start } of STITCH_LINES[stitch]) {
+        context.moveTo(...start);
+        context.lineTo(...end);
+    }
+    context.stroke();
     return stencil;
 }
 
 /**
- * Draws the visible stitches on a separate layer.
- * @details Each stitch is first drawn as a square, then a repeated stencil cuts all the squares into crosses at once:
- * this takes the same time however many stitches and colors there are.
- * @param layer The canvas to draw on, which must be empty and have the size of the view in device pixels.
- * @param pattern The pattern to draw.
+ * Draws the visible cells as full squares.
+ * @param context The context to draw on.
+ * @param source The colors of the cells, with one pixel per cell.
  * @param view The view in which the pattern is drawn.
  * @param visible The range of the visible stitches.
  */
-function drawStitches(layer: OffscreenCanvas, pattern: Pattern, view: PatternView, visible: VisibleStitches): void {
-    const context = layer.getContext('2d');
-    if (!context) {
-        return;
-    }
-
-    // Convert the view to device pixels.
-    const cell = view.cell * view.pixelRatio;
-    const x = view.x * view.pixelRatio;
-    const y = view.y * view.pixelRatio;
-
+function drawSquares(
+    context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    source: OffscreenCanvas,
+    view: PatternView,
+    visible: VisibleStitches,
+): void {
     const columns = visible.right - visible.left;
     const rows = visible.bottom - visible.top;
 
-    // Draw the squares. Smooth them only when several stitches share a pixel, otherwise they would blend together.
-    context.imageSmoothingEnabled = cell < 1;
+    // Smooth the squares only when several of them share a pixel, otherwise they would blend together.
+    context.imageSmoothingEnabled = view.cell * view.pixelRatio < 1;
     context.imageSmoothingQuality = 'high';
     context.drawImage(
-        pattern.canvas,
+        source,
         visible.left,
         visible.top,
         columns,
         rows,
-        x + visible.left * cell,
-        y + visible.top * cell,
-        columns * cell,
-        rows * cell,
+        view.x + visible.left * view.cell,
+        view.y + visible.top * view.cell,
+        columns * view.cell,
+        rows * view.cell,
     );
+}
 
-    if (cell < MIN_CROSS_SIZE) {
-        return;
-    }
+/**
+ * Draws the visible cells that are made with the same stitch.
+ * @details Each cell is first drawn as a square, then a repeated stencil cuts all the squares into stitches at once:
+ * this takes the same time however many stitches and colors there are.
+ * @param context The context to draw on, which is cleared first.
+ * @param layer The cells to draw.
+ * @param view The view in which the pattern is drawn.
+ * @param visible The range of the visible stitches.
+ */
+function drawStitchLayer(
+    context: OffscreenCanvasRenderingContext2D,
+    layer: StitchLayer,
+    view: PatternView,
+    visible: VisibleStitches,
+): void {
+    context.globalCompositeOperation = 'source-over';
+    context.clearRect(0, 0, view.width, view.height);
+    drawSquares(context, layer.canvas, view, visible);
 
-    // Create a stencil repeated on each stitch.
-    const stencilSize = Math.min(MAX_STENCIL_SIZE, Math.ceil(cell));
-    const stencil = context.createPattern(createCrossStencil(stencilSize), 'repeat');
+    // Create a stencil repeated on each cell.
+    const stencilSize = Math.min(MAX_STENCIL_SIZE, Math.ceil(view.cell * view.pixelRatio));
+    const stencil = context.createPattern(createStencil(layer.stitch, stencilSize), 'repeat');
     if (!stencil) {
         return;
     }
-    stencil.setTransform(new DOMMatrix().translate(x, y).scale(cell / stencilSize));
+    stencil.setTransform(new DOMMatrix().translate(view.x, view.y).scale(view.cell / stencilSize));
 
-    // Keep only the parts of the squares that are under the crosses.
+    // Keep only the parts of the squares that are under the stitches.
     context.imageSmoothingEnabled = true;
     context.globalCompositeOperation = 'destination-in';
     context.fillStyle = stencil;
-    context.fillRect(0, 0, layer.width, layer.height);
+    context.fillRect(0, 0, view.width, view.height);
+}
+
+/**
+ * Draws all the visible stitches.
+ * @param context The context to draw on.
+ * @param pattern The pattern to draw.
+ * @param view The view in which the pattern is drawn.
+ * @param visible The range of the visible stitches.
+ */
+function drawStitches(
+    context: CanvasRenderingContext2D,
+    pattern: Pattern,
+    view: PatternView,
+    visible: VisibleStitches,
+): void {
+    // Each type of stitch is drawn on a separate canvas, since the stencil would also cut what is already drawn.
+    const layerCanvas = new OffscreenCanvas(context.canvas.width, context.canvas.height);
+    const layerContext = layerCanvas.getContext('2d');
+    if (!layerContext) {
+        return;
+    }
+    layerContext.scale(view.pixelRatio, view.pixelRatio);
+
+    for (const layer of pattern.layers) {
+        drawStitchLayer(layerContext, layer, view, visible);
+        context.drawImage(layerCanvas, 0, 0, view.width, view.height);
+    }
 }
 
 /**
@@ -246,10 +334,13 @@ export function drawPattern(canvas: HTMLCanvasElement, pattern: Pattern, view: P
     drawGridLines(context, view, visible, BOLD_GRID_STEP, GRID_BOLD_COLOR);
     context.restore();
 
-    // Draw the stitches.
-    const layer = new OffscreenCanvas(width, height);
-    drawStitches(layer, pattern, view, visible);
-    context.drawImage(layer, 0, 0, view.width, view.height);
+    // Draw the cells. Stitches that are too small to be recognized are drawn as squares.
+    const areStitchesVisible = view.cell * view.pixelRatio >= MIN_STITCH_SIZE;
+    if (view.displayMode === 'stitches' && areStitchesVisible) {
+        drawStitches(context, pattern, view, visible);
+    } else {
+        drawSquares(context, pattern.canvas, view, visible);
+    }
 
     // Draw the frame around the fabric, so that it does not hide the stitches along the edges.
     traceFabric(context, pattern, view, FRAME_WIDTH / 2);

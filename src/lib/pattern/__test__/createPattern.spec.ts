@@ -109,6 +109,26 @@ describe('createPattern', () => {
         expect(create(image, 100, 'square').colors[0]?.count).toBe(2);
     });
 
+    it('should separate the stitches by type', async () => {
+        // A triangle in a single cell, next to a full cell.
+        const image = await createImage(16, 8, (x, y) => {
+            if (x >= 8 || x <= y) {
+                return RED;
+            }
+            return CLEAR;
+        });
+        const { layers } = createPattern(image, 12.5, 'square', 60)._unsafeUnwrap();
+
+        const visibleCells = layers.map(({ canvas, stitch }) => {
+            const alphas = Array.from(readPixels(canvas)).filter((_, index) => index % 4 === 3);
+            return { alphas, stitch };
+        });
+        expect(visibleCells).toEqual([
+            { alphas: [0, 255], stitch: 'cross' },
+            { alphas: [255, 0], stitch: 'diagonalDown' },
+        ]);
+    });
+
     it('should merge the shades that look alike into the most used one', async () => {
         const image = await createRow([RED, 5], [ALMOST_RED, 3], [BLUE, 2]);
         const pattern = create(image, 100, 'square');

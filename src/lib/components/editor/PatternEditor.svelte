@@ -1,5 +1,6 @@
 <script lang="ts">
     import EraserIcon from '@lucide/svelte/icons/eraser';
+    import GridIcon from '@lucide/svelte/icons/grid-3x3';
     import HandIcon from '@lucide/svelte/icons/hand';
     import ImageIcon from '@lucide/svelte/icons/image';
     import MaximizeIcon from '@lucide/svelte/icons/maximize';
@@ -7,6 +8,7 @@
     import PipetteIcon from '@lucide/svelte/icons/pipette';
     import RedoIcon from '@lucide/svelte/icons/redo-2';
     import UndoIcon from '@lucide/svelte/icons/undo-2';
+    import CrossStitchIcon from '@lucide/svelte/icons/x';
     import ZoomInIcon from '@lucide/svelte/icons/zoom-in';
     import ZoomOutIcon from '@lucide/svelte/icons/zoom-out';
     import type { Point, ZoomDirection } from './editorTypes';
@@ -16,7 +18,7 @@
     import * as ToggleGroup from '$lib/components/ui/toggle-group';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { PatternError } from '$lib/pattern/createPattern';
-    import type { Pattern } from '$lib/pattern/pattern';
+    import type { DisplayMode, Pattern } from '$lib/pattern/pattern';
 
     /** Space kept around the pattern when it is fitted to the view, in pixels. */
     const MARGIN = 40;
@@ -33,15 +35,19 @@
     const MAX_CELL = 40;
 
     /**
+     * @property displayMode How the pattern is displayed.
      * @property error The reason why the pattern cannot be created, if any.
+     * @property onDisplayModeChange Called when the display mode is changed.
      * @property pattern The pattern to edit, or undefined if there is none.
      */
     type Props = {
+        displayMode: DisplayMode;
         error: PatternError | undefined;
+        onDisplayModeChange: (displayMode: DisplayMode) => void;
         pattern: Pattern | undefined;
     };
 
-    const { error, pattern }: Props = $props();
+    const { displayMode, error, onDisplayModeChange, pattern }: Props = $props();
 
     const errorMessages: Record<PatternError, () => string> = {
         outOfMemory: m.error_out_of_memory,
@@ -149,6 +155,17 @@
         }
     }
 
+    /**
+     * Changes how the pattern is displayed.
+     * @details The value is empty when the active button is clicked: it is ignored to keep the button active.
+     * @param value The value of the clicked button.
+     */
+    function selectDisplayMode(value: string): void {
+        if (value === 'pixels' || value === 'stitches') {
+            onDisplayModeChange(value);
+        }
+    }
+
     /** Shows the whole pattern at the center of the view. */
     function fitToView(): void {
         requestedZoom = 1;
@@ -186,6 +203,29 @@
             <Button variant="ghost" size="icon-lg" disabled aria-label={m.undo()} title={m.undo()}><UndoIcon /></Button>
             <Button variant="ghost" size="icon-lg" disabled aria-label={m.redo()} title={m.redo()}><RedoIcon /></Button>
         </div>
+
+        <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+
+        <!-- Display mode -->
+        <ToggleGroup.Root
+            type="single"
+            variant="outline"
+            size="lg"
+            aria-label={m.display_mode()}
+            bind:value={(): string => displayMode, selectDisplayMode}
+        >
+            <ToggleGroup.Item value="pixels" class="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                <GridIcon />
+                {m.display_pixels()}
+            </ToggleGroup.Item>
+            <ToggleGroup.Item
+                value="stitches"
+                class="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            >
+                <CrossStitchIcon />
+                {m.display_stitches()}
+            </ToggleGroup.Item>
+        </ToggleGroup.Root>
 
         <!-- Zoom -->
         <div class="ml-auto flex items-center gap-1">
@@ -235,6 +275,7 @@
                 {width}
                 {height}
                 {cell}
+                {displayMode}
                 {offset}
                 canPan={tool === 'move'}
                 onPan={pan}
