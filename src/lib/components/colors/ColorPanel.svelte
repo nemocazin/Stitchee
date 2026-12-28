@@ -31,7 +31,7 @@
     <header class="flex h-16 shrink-0 items-center justify-between border-b px-5">
         <h2 class="font-semibold">{m.colors()}</h2>
         {#if pattern}
-            <span class="text-sm text-muted-foreground tabular-nums">{pattern.colors.length}</span>
+            <span class="text-sm text-muted-foreground tabular-nums">{pattern.palette.length}</span>
         {/if}
     </header>
 
@@ -39,7 +39,7 @@
     {#if pattern}
         <ScrollArea class="min-h-0 flex-1">
             <ul class="flex flex-col px-5 py-2">
-                {#each pattern.colors as color (color.hex)}
+                {#each pattern.palette as color (color.hex)}
                     <li class="flex items-center gap-3 border-b py-3 last:border-b-0">
                         <span
                             class="size-10 shrink-0 rounded-lg border border-foreground/15"

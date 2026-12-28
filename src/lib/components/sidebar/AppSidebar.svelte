@@ -6,9 +6,9 @@
     import { version } from '$app/environment';
     import ImageDropzone from './ImageDropzone.svelte';
     import ThemeToggle from './ThemeToggle.svelte';
+    import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import { Button } from '$lib/components/ui/button';
     import { Slider } from '$lib/components/ui/slider';
-    import * as ToggleGroup from '$lib/components/ui/toggle-group';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { Pattern, PatternShape } from '$lib/pattern/pattern';
 
@@ -50,17 +50,6 @@
         resolution,
         shape,
     }: Props = $props();
-
-    /**
-     * Changes the shape of the pattern.
-     * @details The value is empty when the active button is clicked: it is ignored to keep the button active.
-     * @param value The value of the clicked button.
-     */
-    function handleShapeChange(value: string): void {
-        if (value === 'circle' || value === 'square') {
-            onShapeChange(value);
-        }
-    }
 </script>
 
 <aside class="flex min-h-0 flex-col border-r bg-card text-card-foreground">
@@ -119,29 +108,16 @@
         <!-- Shape -->
         <section class="flex flex-col gap-3">
             <h2 class="text-sm font-medium">{m.shape()}</h2>
-            <ToggleGroup.Root
-                type="single"
-                variant="outline"
-                size="lg"
-                class="w-full"
-                aria-label={m.shape()}
-                bind:value={(): string => shape, handleShapeChange}
-            >
-                <ToggleGroup.Item
-                    value="circle"
-                    class="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                >
-                    <CircleIcon />
-                    {m.shape_circle()}
-                </ToggleGroup.Item>
-                <ToggleGroup.Item
-                    value="square"
-                    class="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                >
-                    <SquareIcon />
-                    {m.shape_square()}
-                </ToggleGroup.Item>
-            </ToggleGroup.Root>
+            <ChoiceGroup
+                isFullWidth
+                label={m.shape()}
+                choices={[
+                    { icon: CircleIcon, label: m.shape_circle(), value: 'circle' },
+                    { icon: SquareIcon, label: m.shape_square(), value: 'square' },
+                ]}
+                value={shape}
+                onChange={onShapeChange}
+            />
         </section>
 
         <!-- Export -->

@@ -4,24 +4,26 @@ export type PatternShape = 'circle' | 'square';
 /** How a pattern is displayed: with full squares, or with the stitches to make. */
 export type DisplayMode = 'pixels' | 'stitches';
 
-/** Stitch along one edge of a cell, or along the two edges that meet in a corner. */
-export type EdgeStitch = 'bottom' | 'bottomLeft' | 'bottomRight' | 'left' | 'right' | 'top' | 'topLeft' | 'topRight';
-
-/** Stitch that does not fill the cell. From left to right, a diagonal goes either down or up. */
-export type PartialStitch = EdgeStitch | 'diagonalDown' | 'diagonalUp';
+/** Every stitch that can be made in a cell. From left to right, a diagonal goes either down or up. */
+export const STITCHES = [
+    'cross',
+    'diagonalDown',
+    'diagonalUp',
+    'top',
+    'right',
+    'bottom',
+    'left',
+    'topLeft',
+    'topRight',
+    'bottomRight',
+    'bottomLeft',
+] as const;
 
 /** Stitch to make in a cell. */
-export type Stitch = PartialStitch | 'cross';
+export type Stitch = (typeof STITCHES)[number];
 
-/**
- * The cells of a pattern that are made with the same stitch.
- * @property canvas The colors of the cells, with one pixel per cell. The other cells are transparent.
- * @property stitch The stitch of the cells.
- */
-export type StitchLayer = {
-    canvas: OffscreenCanvas;
-    stitch: Stitch;
-};
+/** Code of a cell without any stitch. */
+export const EMPTY_CELL = 0;
 
 /**
  * A color of a pattern.
@@ -34,19 +36,28 @@ export type PatternColor = {
 };
 
 /**
- * A cross stitch pattern.
- * @property canvas The stitches, with one pixel per stitch. Transparent pixels have no stitch.
- * @property colors Every color of the pattern, from the most to the least used.
- * @property columns The number of stitches in a row.
- * @property layers The same stitches, separated by type of stitch.
- * @property rows The number of stitches in a column.
+ * A cross stitch pattern. Its cells are listed row by row, from the top left corner.
+ * @property colorIndexes The position in the palette of the color of each cell. It has no meaning for an empty cell.
+ * @property columns The number of cells in a row.
+ * @property palette Every color of the pattern, from the most to the least used.
+ * @property rows The number of cells in a column.
  * @property shape The shape of the fabric.
+ * @property stitchCodes The code of the stitch of each cell, or `EMPTY_CELL`.
  */
 export type Pattern = {
-    canvas: OffscreenCanvas;
-    colors: PatternColor[];
+    colorIndexes: Uint16Array;
     columns: number;
-    layers: StitchLayer[];
+    palette: PatternColor[];
     rows: number;
     shape: PatternShape;
+    stitchCodes: Uint8Array;
 };
+
+/**
+ * Gives the number that represents a stitch in a pattern.
+ * @param stitch The stitch.
+ * @returns The code, which is never the one of an empty cell.
+ */
+export function getStitchCode(stitch: Stitch): number {
+    return STITCHES.indexOf(stitch) + 1;
+}

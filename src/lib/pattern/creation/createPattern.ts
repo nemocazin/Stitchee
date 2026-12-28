@@ -1,7 +1,7 @@
 import { err, ok, Result } from 'neverthrow';
-import { createStitchLayers } from './createStitchLayers';
-import { detectPartialStitches } from './detectPartialStitches';
-import type { PartialStitch, Pattern, PatternShape } from './pattern';
+import { detectStitches, type DetectedStitch } from './detectStitches';
+import { EMPTY_CELL, getStitchCode, type Pattern, type PatternShape } from '../pattern';
+import { VALUES_PER_PIXEL } from './pixels';
 import { reduceColors } from './reduceColors';
 
 /** Longest side, in stitches, of the pattern shown right after an import. */
@@ -77,39 +77,29 @@ function getMinSize(shape: PatternShape): number {
 }
 
 /**
- * Draws a part of an image on a new canvas, with one pixel per stitch.
- * @param image The image to draw.
- * @param area The part of the image to draw.
- * @param columns The width of the canvas.
- * @param rows The height of the canvas.
- * @returns The context of the canvas, or an error if the canvas is too large.
+ * Resizes a part of an image.
+ * @param image The image to resize.
+ * @param area The part of the image to resize.
+ * @param width The new width.
+ * @param height The new height.
+ * @returns The pixels of the resized image, or an error if there are too many of them.
  */
 function resizeImage(
     image: ImageBitmap,
     area: ImageArea,
-    columns: number,
-    rows: number,
-): Result<OffscreenCanvasRenderingContext2D, PatternError> {
-    const context = new OffscreenCanvas(columns, rows).getContext('2d', { willReadFrequently: true });
+    width: number,
+    height: number,
+): Result<ImageData, PatternError> {
+    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
     if (!context) {
         return err('outOfMemory');
     }
 
-    // At 100%, pixels are copied as they are. Below, each stitch blends the pixels it replaces.
-    context.imageSmoothingEnabled = columns !== area.width || rows !== area.height;
+    // At their original size, pixels are copied as they are. Otherwise, each new pixel blends the ones it replaces.
+    context.imageSmoothingEnabled = width !== area.width || height !== area.height;
     context.imageSmoothingQuality = 'high';
-    context.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, columns, rows);
+    context.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, width, height);
 
-    return ok(context);
-}
-
-/**
- * Reads all the pixels of a canvas.
- * @param context The context of the canvas.
- * @returns The pixels, or an error if there are too many of them.
- */
-function readPixels(context: OffscreenCanvasRenderingContext2D): Result<ImageData, PatternError> {
-    const { height, width } = context.canvas;
     return Result.fromThrowable(
         () => context.getImageData(0, 0, width, height),
         (): PatternError => 'outOfMemory',
@@ -117,28 +107,68 @@ function readPixels(context: OffscreenCanvasRenderingContext2D): Result<ImageDat
 }
 
 /**
- * Finds the cells of a pattern that are not made with a cross.
+ * Chooses the stitches of a pattern from the shapes of the image.
  * @param image The image to convert.
  * @param area The part of the image to convert.
- * @param pixels The colors of the pattern, with one pixel per cell. They are adjusted to the chosen stitches.
- * @returns The stitch of each of these cells, by position of the cell, or an error if the image is too large.
+ * @param columns The number of cells in a row.
+ * @param rows The number of cells in a column.
+ * @returns The stitch of each cell that contains a clear shape, by position, or an error if the image is too large.
  */
-function findPartialStitches(
+function findStitches(
     image: ImageBitmap,
     area: ImageArea,
-    pixels: ImageData,
-): Result<Map<number, PartialStitch>, PatternError> {
-    const { height: rows, width: columns } = pixels;
+    columns: number,
+    rows: number,
+): Result<Map<number, DetectedStitch>, PatternError> {
     const detail = Math.min(MAX_DETAIL, Math.floor(area.width / columns), Math.floor(area.height / rows));
 
-    // Near 100%, a cell is a single pixel of the image: it has no shape, so it is always a cross.
+    // Near 100%, a cell is a single pixel of the image, so it has no shape.
     if (detail < 2) {
         return ok(new Map());
     }
 
-    return resizeImage(image, area, columns * detail, rows * detail)
-        .andThen(readPixels)
-        .map(detailedImage => detectPartialStitches(detailedImage, detail, pixels));
+    return resizeImage(image, area, columns * detail, rows * detail).map(detailedImage =>
+        detectStitches(detailedImage, detail),
+    );
+}
+
+/**
+ * Gives the color of the shapes to the cells that contain them.
+ * @param pixels The colors of the pattern, with one pixel per cell, which are modified.
+ * @param detectedStitches The stitches chosen from the shapes, by position of the cell.
+ */
+function applyShapeColors({ data }: ImageData, detectedStitches: Map<number, DetectedStitch>): void {
+    for (const [cell, { color, stitch }] of detectedStitches) {
+        const index = cell * VALUES_PER_PIXEL;
+        data.set(color, index);
+
+        // Without a stitch, the cell keeps its opacity: it stays empty if the image is transparent.
+        if (stitch) {
+            data[index + 3] = 255;
+        }
+    }
+}
+
+/**
+ * Lists the stitches of a pattern.
+ * @param pixels The colors of the pattern, with one pixel per cell. Transparent pixels are empty cells.
+ * @param detectedStitches The stitches chosen from the shapes, by position of the cell. Other cells are crosses.
+ * @returns The code of the stitch of each cell.
+ */
+function createStitchCodes({ data }: ImageData, detectedStitches: Map<number, DetectedStitch>): Uint8Array {
+    const stitchCodes = new Uint8Array(data.length / VALUES_PER_PIXEL).fill(getStitchCode('cross'));
+    for (const [cell, { stitch }] of detectedStitches) {
+        if (stitch) {
+            stitchCodes[cell] = getStitchCode(stitch);
+        }
+    }
+
+    for (let cell = 0; cell < stitchCodes.length; cell += 1) {
+        if (data[cell * VALUES_PER_PIXEL + 3] === 0) {
+            stitchCodes[cell] = EMPTY_CELL;
+        }
+    }
+    return stitchCodes;
 }
 
 /**
@@ -167,7 +197,7 @@ function isInsideCircle(column: number, row: number, size: number): boolean {
 function removeHiddenStitches({ data, height, width }: ImageData, shape: PatternShape): void {
     for (let row = 0; row < height; row += 1) {
         for (let column = 0; column < width; column += 1) {
-            const alphaIndex = (row * width + column) * 4 + 3;
+            const alphaIndex = (row * width + column) * VALUES_PER_PIXEL + 3;
             const isVisible = (data[alphaIndex] ?? 0) >= MIN_ALPHA;
             const isInsideShape = shape !== 'circle' || isInsideCircle(column, row, width);
 
@@ -200,18 +230,14 @@ export function createPattern(
     const columns = Math.max(minSize, Math.round((area.width * resolution) / 100));
     const rows = Math.max(minSize, Math.round((area.height * resolution) / 100));
 
-    return resizeImage(image, area, columns, rows).andThen(context =>
-        readPixels(context).andThen(pixels =>
-            findPartialStitches(image, area, pixels).map(partialStitches => {
-                // Finish the colors, then write them back on the canvas.
-                removeHiddenStitches(pixels, shape);
-                const colors = reduceColors(pixels.data, maxColors);
-                context.putImageData(pixels, 0, 0);
+    return resizeImage(image, area, columns, rows).andThen(pixels =>
+        findStitches(image, area, columns, rows).map(detectedStitches => {
+            applyShapeColors(pixels, detectedStitches);
+            removeHiddenStitches(pixels, shape);
 
-                const { canvas } = context;
-                const layers = createStitchLayers(canvas, pixels, partialStitches);
-                return { canvas, colors, columns, layers, rows, shape };
-            }),
-        ),
+            const { colorIndexes, palette } = reduceColors(pixels.data, maxColors);
+            const stitchCodes = createStitchCodes(pixels, detectedStitches);
+            return { colorIndexes, columns, palette, rows, shape, stitchCodes };
+        }),
     );
 }

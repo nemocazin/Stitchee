@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPattern, getDefaultResolution } from '../createPattern';
-import type { Pattern, PatternShape } from '../pattern';
+import { EMPTY_CELL, STITCHES, type Pattern, type PatternShape, type Stitch } from '../../pattern';
 
 /** RGBA values of a pixel, from 0 to 255. */
 type Pixel = [red: number, green: number, blue: number, alpha: number];
@@ -55,13 +55,36 @@ function create(image: ImageBitmap, resolution: number, shape: PatternShape, max
 }
 
 /**
- * Reads the pixels of a canvas.
- * @param canvas The canvas to read.
- * @returns The RGBA values of the pixels.
+ * Converts a pixel to the notation used by the patterns.
+ * @param pixel The pixel to convert.
+ * @returns The color, as #RRGGBB.
  */
-function readPixels(canvas: OffscreenCanvas): Uint8ClampedArray<ArrayBuffer> {
-    const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height);
-    return pixels?.data ?? new Uint8ClampedArray();
+function toHex([red, green, blue]: Pixel): string {
+    const channels = [red, green, blue].map(channel => channel.toString(16).padStart(2, '0'));
+    return `#${channels.join('').toUpperCase()}`;
+}
+
+/**
+ * Lists the colors of the cells of a pattern.
+ * @param pattern The pattern to read.
+ * @returns The color of each cell, or undefined for an empty cell.
+ */
+function listColors({ colorIndexes, palette, stitchCodes }: Pattern): (string | undefined)[] {
+    return Array.from(colorIndexes, (colorIndex, cell) => {
+        if (stitchCodes[cell] === EMPTY_CELL) {
+            return undefined;
+        }
+        return palette[colorIndex]?.hex;
+    });
+}
+
+/**
+ * Lists the stitches of the cells of a pattern.
+ * @param pattern The pattern to read.
+ * @returns The stitch of each cell, or undefined for an empty cell.
+ */
+function listStitches({ stitchCodes }: Pattern): (Stitch | undefined)[] {
+    return Array.from(stitchCodes, code => STITCHES[code - 1]);
 }
 
 describe('createPattern', () => {
@@ -71,8 +94,8 @@ describe('createPattern', () => {
         const pattern = create(image, 100, 'square');
 
         expect(pattern).toMatchObject({ columns: 12, rows: 8 });
-        const expected = Array.from({ length: 96 }, (_, index) => getPixel(index % 12, Math.floor(index / 12))).flat();
-        expect(Array.from(readPixels(pattern.canvas))).toEqual(expected);
+        const expected = Array.from({ length: 96 }, (_, cell) => toHex(getPixel(cell % 12, Math.floor(cell / 12))));
+        expect(listColors(pattern)).toEqual(expected);
     });
 
     it('should reduce both sides below 100%', async () => {
@@ -81,7 +104,7 @@ describe('createPattern', () => {
         expect(create(image, 25, 'square')).toMatchObject({
             columns: 50,
             rows: 25,
-            colors: [{ count: 1250, hex: '#FF0000' }],
+            palette: [{ count: 1250, hex: '#FF0000' }],
         });
         expect(create(image, 0, 'square')).toMatchObject({ columns: 1, rows: 1 });
     });
@@ -91,7 +114,7 @@ describe('createPattern', () => {
         const image = await createImage(800, 800, (x, y) => [BLACK, WHITE][(x + y) % 2] ?? CLEAR);
         const pattern = create(image, 5, 'square');
 
-        const reds = Array.from(readPixels(pattern.canvas)).filter((_, index) => index % 4 === 0);
+        const reds = listColors(pattern).map(hex => Number.parseInt(hex?.slice(1, 3) ?? '', 16));
         expect(Math.min(...reds)).toBeGreaterThan(110);
         expect(Math.max(...reds)).toBeLessThan(145);
     });
@@ -100,44 +123,44 @@ describe('createPattern', () => {
         const image = await createRow([CLEAR, 1], [BLUE, 1], [RED, 2]);
 
         expect(create(image, 100, 'square')).toMatchObject({
-            colors: [
+            palette: [
                 { count: 2, hex: '#FF0000' },
                 { count: 1, hex: '#0000FF' },
             ],
         });
         // The counts must not leak from one pattern to the next.
-        expect(create(image, 100, 'square').colors[0]?.count).toBe(2);
+        expect(create(image, 100, 'square').palette[0]?.count).toBe(2);
     });
 
-    it('should separate the stitches by type', async () => {
-        // A triangle in a single cell, next to a full cell.
-        const image = await createImage(16, 8, (x, y) => {
-            if (x >= 8 || x <= y) {
+    it('should give a stitch to each cell', async () => {
+        // An empty cell, then a triangle, then a full cell.
+        const image = await createImage(24, 8, (x, y) => {
+            if (x >= 16 || (x >= 8 && x - 8 <= y)) {
                 return RED;
             }
             return CLEAR;
         });
-        const { layers } = createPattern(image, 12.5, 'square', 60)._unsafeUnwrap();
+        const pattern = create(image, 12.5, 'square');
 
-        const visibleCells = layers.map(({ canvas, stitch }) => {
-            const alphas = Array.from(readPixels(canvas)).filter((_, index) => index % 4 === 3);
-            return { alphas, stitch };
-        });
-        expect(visibleCells).toEqual([
-            { alphas: [0, 255], stitch: 'cross' },
-            { alphas: [255, 0], stitch: 'diagonalDown' },
-        ]);
+        expect(listStitches(pattern)).toEqual([undefined, 'diagonalDown', 'cross']);
+        expect(listColors(pattern)).toEqual([undefined, '#FF0000', '#FF0000']);
+    });
+
+    it('should leave a cell empty when its shape is too small', async () => {
+        const image = await createImage(8, 8, (x, y) => [CLEAR, RED][Number(x + y < 2)] ?? CLEAR);
+
+        expect(listStitches(create(image, 12.5, 'square'))).toEqual([undefined]);
     });
 
     it('should merge the shades that look alike into the most used one', async () => {
         const image = await createRow([RED, 5], [ALMOST_RED, 3], [BLUE, 2]);
         const pattern = create(image, 100, 'square');
 
-        expect(pattern.colors).toEqual([
+        expect(pattern.palette).toEqual([
             { count: 8, hex: '#FF0000' },
             { count: 2, hex: '#0000FF' },
         ]);
-        expect(Array.from(readPixels(pattern.canvas)).slice(5 * 4, 6 * 4)).toEqual(RED);
+        expect(listColors(pattern)[5]).toBe('#FF0000');
     });
 
     it('should keep the center disc of the image for a circle', async () => {
@@ -145,15 +168,15 @@ describe('createPattern', () => {
         const pattern = create(image, 100, 'circle');
 
         expect(pattern).toMatchObject({ columns: 10, rows: 10 });
-        expect(pattern.colors).toEqual([{ count: 60, hex: '#FF0000' }]);
+        expect(pattern.palette).toEqual([{ count: 60, hex: '#FF0000' }]);
     });
 
     it('should merge the closest colors first when there are too many', async () => {
         // Orange is closer to red than blue is, and blue must stay even though it is the least used color.
         const image = await createRow([RED, 5], [ORANGE, 4], [BLUE, 1]);
 
-        expect(create(image, 100, 'square', 3).colors).toHaveLength(3);
-        expect(create(image, 100, 'square', 2).colors).toEqual([
+        expect(create(image, 100, 'square', 3).palette).toHaveLength(3);
+        expect(create(image, 100, 'square', 2).palette).toEqual([
             { count: 9, hex: '#FF0000' },
             { count: 1, hex: '#0000FF' },
         ]);
@@ -163,11 +186,10 @@ describe('createPattern', () => {
         const image = await createImage(64, 64, (x, y) => [x * 4, y * 4, (x * y) % 256, 255]);
 
         for (const maxColors of [2, 10, 40]) {
-            const { canvas, colors } = create(image, 100, 'square', maxColors);
-            expect(colors).toHaveLength(maxColors);
-            expect(colors.reduce((total, { count }) => total + count, 0)).toBe(64 * 64);
-            const drawn = new Set(new Uint32Array(readPixels(canvas).buffer));
-            expect(drawn.size).toBe(maxColors);
+            const pattern = create(image, 100, 'square', maxColors);
+            expect(pattern.palette).toHaveLength(maxColors);
+            expect(pattern.palette.reduce((total, { count }) => total + count, 0)).toBe(64 * 64);
+            expect(new Set(pattern.colorIndexes).size).toBe(maxColors);
         }
     });
 
@@ -175,13 +197,12 @@ describe('createPattern', () => {
         const image = await createImage(100, 100, () => RED);
 
         for (let resolution = 0; resolution <= 100; resolution += 1) {
-            const { canvas, colors, columns: size } = create(image, resolution, 'circle');
-            const data = readPixels(canvas);
+            const { columns: size, palette, stitchCodes } = create(image, resolution, 'circle');
 
             // Find the corner of a stitch that is the farthest from the center.
             let farthestCorner = 0;
             for (let index = 0; index < size ** 2; index += 1) {
-                if (data[index * 4 + 3] !== 0) {
+                if (stitchCodes[index] !== EMPTY_CELL) {
                     const x = Math.abs((index % size) + 0.5 - size / 2) + 0.5;
                     const y = Math.abs(Math.floor(index / size) + 0.5 - size / 2) + 0.5;
                     farthestCorner = Math.max(farthestCorner, Math.hypot(x, y));
@@ -189,7 +210,7 @@ describe('createPattern', () => {
             }
 
             expect(farthestCorner).toBeLessThanOrEqual(size / 2);
-            expect(colors).toHaveLength(1);
+            expect(palette).toHaveLength(1);
         }
     });
 });

@@ -1,4 +1,4 @@
-import type { Stitch } from './pattern';
+import type { Stitch } from '../pattern';
 
 /**
  * A shape that a stitch can represent, in a cell divided into a grid of squares.

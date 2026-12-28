@@ -1,4 +1,6 @@
-import type { PatternColor } from './pattern';
+import { getSquaredDistance, toHex, toOklab, type OklabColor } from './color';
+import type { PatternColor } from '../pattern';
+import { VALUES_PER_PIXEL } from './pixels';
 
 /**
  * Shades closer than this always become a single color, even if the pattern is allowed to have more colors.
@@ -6,23 +8,8 @@ import type { PatternColor } from './pattern';
  */
 const MIN_COLOR_DISTANCE = 0.05;
 
-/** Number of values of a pixel in an image: red, green, blue and alpha. */
-const VALUES_PER_PIXEL = 4;
-
 /** Number of colors that can be written as 0xRRGGBB. */
 const RGB_COLOR_COUNT = 2 ** 24;
-
-/**
- * A color in the OKLab color space.
- * @property a The position between green and red.
- * @property b The position between blue and yellow.
- * @property lightness The lightness, from 0 for black to 1 for white.
- */
-type OklabColor = {
-    a: number;
-    b: number;
-    lightness: number;
-};
 
 /**
  * A color of an image, with its OKLab coordinates.
@@ -32,6 +19,16 @@ type OklabColor = {
 type ImageColor = OklabColor & {
     count: number;
     rgb: number;
+};
+
+/**
+ * The colors of an image, once there are few enough.
+ * @property colorIndexes The position in the palette of the color of each pixel. It is 0 for a transparent pixel.
+ * @property palette The remaining colors, from the most to the least used.
+ */
+type ReducedColors = {
+    colorIndexes: Uint16Array;
+    palette: PatternColor[];
 };
 
 /**
@@ -46,62 +43,6 @@ type ClosestColor = {
 
 // One entry per RGB color. It is reused, since a new table for each pattern would cost 64 MB each time.
 let sharedColorTable: Uint32Array | undefined;
-
-/**
- * Converts a channel of an sRGB color to linear light.
- * @param channel The value of the channel, from 0 to 255.
- * @returns The linear value, from 0 to 1.
- */
-function toLinearLight(channel: number): number {
-    const value = channel / 255;
-    if (value <= 0.04045) {
-        return value / 12.92;
-    }
-    return ((value + 0.055) / 1.055) ** 2.4;
-}
-
-/**
- * Converts a color to OKLab, where the distance between two colors matches how different they look.
- * @details The formula comes from https://bottosson.github.io/posts/oklab
- * @param rgb The color, as 0xRRGGBB.
- * @returns The color, in OKLab.
- */
-function toOklab(rgb: number): OklabColor {
-    const red = toLinearLight(rgb >> 16);
-    const green = toLinearLight((rgb >> 8) & 0xff);
-    const blue = toLinearLight(rgb & 0xff);
-
-    // Response of the three types of cones of the eye.
-    const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
-    const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
-    const short = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
-
-    return {
-        a: 1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short,
-        b: 0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short,
-        lightness: 0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short,
-    };
-}
-
-/**
- * Converts a color to its hexadecimal notation.
- * @param rgb The color, as 0xRRGGBB.
- * @returns The color, as #RRGGBB.
- */
-function toHex(rgb: number): string {
-    return `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
-}
-
-/**
- * Computes how different two colors look.
- * @details The square root is skipped because it is slow and not needed to compare distances.
- * @param first The first color.
- * @param second The second color.
- * @returns The square of the distance between the two colors.
- */
-function getSquaredDistance(first: OklabColor, second: OklabColor): number {
-    return (first.lightness - second.lightness) ** 2 + (first.a - second.a) ** 2 + (first.b - second.b) ** 2;
-}
 
 /**
  * Finds the color of a palette that looks the most like another color.
@@ -228,65 +169,63 @@ function limitPalette(palette: ImageColor[], maxColors: number): void {
 }
 
 /**
- * Replaces each color of an image by the closest color of a palette.
- * @param data The RGBA values of the image, which are modified.
+ * Associates each color of an image with the closest color of a palette.
  * @param colors The colors of the image.
- * @param palette The colors to use. Their counts are updated.
- * @param colorTable A table with one entry per RGB color. It is filled with zeros again at the end.
+ * @param palette The colors to use. Their counts are updated, then they are sorted from the most to the least used.
+ * @param colorTable A table with one entry per RGB color. The position in the palette is written for each color.
  */
-function applyPalette(
-    data: Uint8ClampedArray,
-    colors: ImageColor[],
-    palette: ImageColor[],
-    colorTable: Uint32Array,
-): void {
+function applyPalette(colors: ImageColor[], palette: ImageColor[], colorTable: Uint32Array): void {
     for (const color of palette) {
         color.count = 0;
     }
 
-    // Associate each color of the image with a color of the palette.
-    for (const color of colors) {
+    // The final order depends on the counts, so the positions are only known after this step.
+    const closestColors = colors.map(color => {
         const closest = findClosestColor(palette, color);
         if (closest.color) {
             closest.color.count += color.count;
-            colorTable[color.rgb] = closest.color.rgb;
         }
-    }
+        return closest.color;
+    });
+    palette.sort((first, second) => second.count - first.count);
 
-    // Replace the pixels.
-    for (let index = 0; index < data.length; index += VALUES_PER_PIXEL) {
-        const rgb = readPixel(data, index);
-        if (rgb !== undefined) {
-            const newRgb = colorTable[rgb] ?? 0;
-            data[index] = newRgb >> 16;
-            data[index + 1] = (newRgb >> 8) & 0xff;
-            data[index + 2] = newRgb & 0xff;
+    const positions = new Map(palette.map((color, position) => [color, position]));
+    for (const [index, { rgb }] of colors.entries()) {
+        const closestColor = closestColors[index];
+        if (closestColor) {
+            colorTable[rgb] = positions.get(closestColor) ?? 0;
         }
-    }
-
-    // Clean the table for the next use.
-    for (const { rgb } of colors) {
-        colorTable[rgb] = 0;
     }
 }
 
 /**
  * Reduces the number of colors of an image by merging the ones that look alike, ignoring transparent pixels.
- * @param data The RGBA values of the image, which are modified.
+ * @param data The RGBA values of the image.
  * @param maxColors The maximum number of colors to keep, at least 1.
- * @returns The remaining colors, from the most to the least used.
+ * @returns The remaining colors, and the one of each pixel.
  */
-export function reduceColors(data: Uint8ClampedArray, maxColors: number): PatternColor[] {
+export function reduceColors(data: Uint8ClampedArray, maxColors: number): ReducedColors {
     sharedColorTable ??= new Uint32Array(RGB_COLOR_COUNT);
 
     // Choose the colors to keep.
     const colors = listColors(data, sharedColorTable);
     const palette = createPalette(colors);
     limitPalette(palette, maxColors);
+    applyPalette(colors, palette, sharedColorTable);
 
-    applyPalette(data, colors, palette, sharedColorTable);
+    // Find the color of each pixel.
+    const colorIndexes = new Uint16Array(data.length / VALUES_PER_PIXEL);
+    for (let pixel = 0; pixel < colorIndexes.length; pixel += 1) {
+        const rgb = readPixel(data, pixel * VALUES_PER_PIXEL);
+        if (rgb !== undefined) {
+            colorIndexes[pixel] = sharedColorTable[rgb] ?? 0;
+        }
+    }
 
-    return palette
-        .sort((first, second) => second.count - first.count)
-        .map(({ count, rgb }) => ({ count, hex: toHex(rgb) }));
+    // Clean the table for the next use.
+    for (const { rgb } of colors) {
+        sharedColorTable[rgb] = 0;
+    }
+
+    return { colorIndexes, palette: palette.map(({ count, rgb }) => ({ count, hex: toHex(rgb) })) };
 }

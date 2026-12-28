@@ -1,8 +1,6 @@
-import type { PartialStitch, Stitch } from './pattern';
+import type { Stitch } from '../pattern';
+import { VALUES_PER_PIXEL } from './pixels';
 import { createStitchTemplates, type StitchTemplate } from './stitchTemplates';
-
-/** Number of values of a pixel in an image: red, green, blue and alpha. */
-const VALUES_PER_PIXEL = 4;
 
 /** Opacity from which a pixel is part of a shape, from 0 to 255. */
 const MIN_ALPHA = 128;
@@ -19,11 +17,27 @@ const SHAPE_CONTRAST_RATIO = 0.5;
 /** Only the pixels above this fraction of the highest contrast give the color of the shape. */
 const COLOR_CONTRAST_RATIO = 0.8;
 
-/** How much a shape must look like a template, from 0 to 1. Below, the shape is too complex for a partial stitch. */
+/** How much a shape must look like a template, from 0 to 1. Below, the shape is too complex. */
 const MIN_SIMILARITY = 0.4;
 
 /** Part of the cell that a shape must cover, from 0 to 1. Below, it only sticks out of the next cell. */
 const MIN_COVERAGE = 0.08;
+
+/** Color of the fabric. */
+const WHITE: RgbColor = [255, 255, 255];
+
+/** Values of a color, from 0 to 255. */
+type RgbColor = [red: number, green: number, blue: number];
+
+/**
+ * What to make in a cell that contains a shape.
+ * @property color The color of the shape, or white if the shape is erased.
+ * @property stitch The stitch that represents the shape, or undefined if the shape is erased because it is too small.
+ */
+export type DetectedStitch = {
+    color: RgbColor;
+    stitch: Stitch | undefined;
+};
 
 /**
  * The shape found in a cell of the pattern.
@@ -32,7 +46,7 @@ const MIN_COVERAGE = 0.08;
  * @property size The number of covered pixels.
  */
 type CellShape = {
-    color: [red: number, green: number, blue: number];
+    color: RgbColor;
     mask: Uint8Array;
     size: number;
 };
@@ -144,43 +158,37 @@ function findStitch(shape: CellShape, templates: StitchTemplate[]): Stitch | und
 }
 
 /**
- * Finds the cells of a pattern that are not made with a cross, by looking at the shapes of the original image.
+ * Chooses the stitches of a pattern by looking at the shapes of the original image.
  * @details A shape that fills the cell is a cross, a shape cut at an angle is a diagonal, and a thin shape is an edge.
- * The stitch then takes the color of the shape alone. A shape that is too small is erased.
- * Other cells are crosses, and keep the average color of the cell.
  * @param image The original image, with several pixels per cell.
  * @param detail The number of pixels of this image on each side of a cell.
- * @param pixels The colors of the pattern, with one pixel per cell. The ones of the detected shapes are modified.
- * @returns The stitch of each cell that is not a cross, by position of the cell, row by row.
+ * @returns The stitch of each cell that contains a clear shape, by position of the cell, row by row.
+ * Other cells are not listed: they are full, empty, or too complex.
  */
-export function detectPartialStitches(image: ImageData, detail: number, pixels: ImageData): Map<number, PartialStitch> {
+export function detectStitches(image: ImageData, detail: number): Map<number, DetectedStitch> {
     const templates = createStitchTemplates(detail);
-    const partialStitches = new Map<number, PartialStitch>();
+    const columns = image.width / detail;
+    const rows = image.height / detail;
+    const detectedStitches = new Map<number, DetectedStitch>();
 
-    for (let row = 0; row < pixels.height; row += 1) {
-        for (let column = 0; column < pixels.width; column += 1) {
+    for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < columns; column += 1) {
             const shape = findShape(image, column, row, detail);
             if (!shape) {
                 continue;
             }
 
-            const cellIndex = row * pixels.width + column;
-            const dataIndex = cellIndex * VALUES_PER_PIXEL;
-
-            // Make the cell white, but keep its opacity: it stays empty if the image is transparent.
+            const cell = row * columns + column;
             if (shape.size < detail ** 2 * MIN_COVERAGE) {
-                pixels.data.fill(255, dataIndex, dataIndex + 3);
+                detectedStitches.set(cell, { color: WHITE, stitch: undefined });
                 continue;
             }
 
             const stitch = findStitch(shape, templates);
             if (stitch) {
-                pixels.data.set([...shape.color, 255], dataIndex);
-                if (stitch !== 'cross') {
-                    partialStitches.set(cellIndex, stitch);
-                }
+                detectedStitches.set(cell, { color: shape.color, stitch });
             }
         }
     }
-    return partialStitches;
+    return detectedStitches;
 }
