@@ -8,7 +8,7 @@
      * @property hex The color, as #RRGGBB.
      * @property isCopyTarget True if this color is about to be replaced by a copy of another one.
      * @property isCopying True if the user is choosing a color to copy.
-     * @property onChange Called with the new color, as #RRGGBB.
+     * @property onChange Called with the new color, as #RRGGBB, and a symbol shared by the changes to undo together.
      * @property onCopy Called with this color when it is the one to copy.
      * @property onCopyStart Called when the user wants to copy another color to this one.
      */
@@ -16,7 +16,7 @@
         hex: string;
         isCopyTarget: boolean;
         isCopying: boolean;
-        onChange: (hex: string) => void;
+        onChange: (hex: string, group: symbol) => void;
         onCopy: (hex: string) => void;
         onCopyStart: () => void;
     };

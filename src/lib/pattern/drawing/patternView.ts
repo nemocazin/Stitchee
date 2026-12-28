@@ -1,3 +1,4 @@
+import type { CellBounds } from '../cellBounds';
 import type { DisplayMode, Pattern } from '../pattern';
 
 /**
@@ -20,19 +21,8 @@ export type PatternView = {
     y: number;
 };
 
-/**
- * Range of the stitches that are in the view.
- * @property bottom The row after the last visible one.
- * @property left The first visible column.
- * @property right The column after the last visible one.
- * @property top The first visible row.
- */
-export type VisibleStitches = {
-    bottom: number;
-    left: number;
-    right: number;
-    top: number;
-};
+/** Range of the stitches that are in the view. */
+export type VisibleStitches = CellBounds;
 
 /**
  * Finds the stitches that are in the view, so that the others are not drawn.

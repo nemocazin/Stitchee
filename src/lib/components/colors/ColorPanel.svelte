@@ -6,11 +6,14 @@
     import type { Pattern } from '$lib/pattern/pattern';
 
     /**
-     * @property onColorChange Called with the position of a color in the palette, and its new value as #RRGGBB.
+     * @property activeColor The color to highlight, as #RRGGBB, or undefined if there is none.
+     * @property onColorChange Called with the position of a color in the palette, its new value as #RRGGBB,
+     * and a symbol shared by the changes to undo together.
      * @property pattern The pattern whose colors are listed, or undefined if there is none.
      */
     type Props = {
-        onColorChange: (index: number, hex: string) => void;
+        activeColor: string | undefined;
+        onColorChange: (index: number, hex: string, group?: symbol) => void;
         pattern: Pattern | undefined;
     };
 
@@ -24,9 +27,23 @@
         pattern: Pattern;
     };
 
-    const { onColorChange, pattern }: Props = $props();
+    const { activeColor, onColorChange, pattern }: Props = $props();
 
     const numberFormat = new Intl.NumberFormat('en');
+
+    // A color without stitches stays in the palette, because it can be used again after an undo.
+    const usedColors = $derived(
+        (pattern?.palette ?? []).map((color, index) => ({ ...color, index })).filter(({ count }) => count > 0),
+    );
+
+    let list = $state<HTMLElement>();
+
+    // Show the highlighted color, which can be anywhere in a long list.
+    $effect(() => {
+        if (activeColor !== undefined) {
+            list?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+        }
+    });
 
     let pendingCopy = $state.raw<PendingCopy>();
 
@@ -101,31 +118,37 @@
         {#if targetIndex !== undefined}
             <Button variant="outline" size="sm" onclick={cancelCopy}>{m.color_pick_cancel()}</Button>
         {:else if pattern}
-            <span class="text-sm text-muted-foreground tabular-nums">{pattern.palette.length}</span>
+            <span class="text-sm text-muted-foreground tabular-nums">{usedColors.length}</span>
         {/if}
     </header>
 
     <!-- List of the colors -->
     {#if pattern}
         <ScrollArea class="min-h-0 flex-1">
-            <ul class="flex flex-col px-5 py-2">
-                {#each pattern.palette as color, index (index)}
-                    <li class="flex items-center gap-3 border-b py-3 last:border-b-0">
+            <ul bind:this={list} class="flex flex-col px-5 py-2">
+                {#each usedColors as { count, hex, index } (index)}
+                    <li
+                        class={[
+                            '-mx-2 flex items-center gap-3 border-b px-2 py-3 last:border-b-0',
+                            { 'rounded-lg bg-accent ring-2 ring-ring ring-inset': hex === activeColor },
+                        ]}
+                        aria-current={hex === activeColor}
+                    >
                         <ColorSwatch
-                            hex={color.hex}
+                            {hex}
                             isCopyTarget={targetIndex === index}
                             isCopying={targetIndex !== undefined}
-                            onChange={hex => {
-                                onColorChange(index, hex);
+                            onChange={(newHex, group) => {
+                                onColorChange(index, newHex, group);
                             }}
                             onCopy={copyColor}
                             onCopyStart={() => {
                                 startCopy(index);
                             }}
                         />
-                        <span class="flex-1 text-sm font-medium tabular-nums">{color.hex}</span>
+                        <span class="flex-1 text-sm font-medium tabular-nums">{hex}</span>
                         <span class="text-xs text-muted-foreground tabular-nums">
-                            {formatStitchCount(color.count)}
+                            {formatStitchCount(count)}
                         </span>
                     </li>
                 {/each}

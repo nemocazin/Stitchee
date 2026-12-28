@@ -9,19 +9,22 @@
     import { m } from '$lib/generated/paraglide/messages.js';
 
     /**
-     * @property hex The color shown when the picker opens, as #RRGGBB.
-     * @property onChange Called with each new color, as #RRGGBB.
-     * @property onCopyStart Called when the user wants to copy another color.
+     * @property hex The current color, as #RRGGBB.
+     * @property onChange Called with each new color, as #RRGGBB, and a symbol that stays the same until the picker is closed.
+     * @property onCopyStart Called when the user wants to copy another color. Without it, the pipette is hidden.
      */
     type Props = {
         hex: string;
-        onChange: (hex: string) => void;
-        onCopyStart: () => void;
+        onChange: (hex: string, group: symbol) => void;
+        onCopyStart?: () => void;
     };
 
     type InputEvent = Event & { currentTarget: HTMLInputElement };
 
     const { hex, onChange, onCopyStart }: Props = $props();
+
+    // All the colors tried in the picker are undone at once.
+    const group = Symbol('color picker');
 
     // Position of each channel in a color written as 0xRRGGBB, in bits.
     const channels = [
@@ -34,13 +37,21 @@
     let color = $state.raw(untrack(() => toHsv(parseHex(hex) ?? 0)));
     const rgb = $derived(fromHsv(color));
 
+    // Follow the changes made elsewhere, for example by an undo.
+    $effect.pre(() => {
+        const newRgb = parseHex(hex);
+        if (newRgb !== undefined && newRgb !== untrack(() => rgb)) {
+            color = toHsv(newRgb);
+        }
+    });
+
     /**
      * Changes a part of the color.
      * @param change The values to change.
      */
     function changeColor(change: Partial<HsvColor>): void {
         color = { ...color, ...change };
-        onChange(toHex(rgb));
+        onChange(toHex(rgb), group);
     }
 
     /**
@@ -117,9 +128,11 @@
             }}
         />
     </label>
-    <Button variant="outline" size="icon" onclick={onCopyStart} aria-label={m.color_pick()} title={m.color_pick()}>
-        <PipetteIcon />
-    </Button>
+    {#if onCopyStart}
+        <Button variant="outline" size="icon" onclick={onCopyStart} aria-label={m.color_pick()} title={m.color_pick()}>
+            <PipetteIcon />
+        </Button>
+    {/if}
 </div>
 
 <!-- Red, green and blue -->

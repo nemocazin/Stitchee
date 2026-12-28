@@ -1,0 +1,173 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { Editor } from '../editor.svelte';
+import type { ToolPointer } from '../tools/editorTool';
+import { PatternProject } from '$lib/project/patternProject.svelte';
+
+/**
+ * Creates an image with a red half and a blue half.
+ * @returns The image, 20 pixels wide and 10 pixels high.
+ */
+async function createImage(): Promise<ImageBitmap> {
+    const canvas = new OffscreenCanvas(20, 10);
+    const context = canvas.getContext('2d');
+    if (context) {
+        context.fillStyle = '#ff0000';
+        context.fillRect(0, 0, 10, 10);
+        context.fillStyle = '#0000ff';
+        context.fillRect(10, 0, 10, 10);
+    }
+    return await createImageBitmap(canvas);
+}
+
+/**
+ * Creates the state of a pointer in the middle of a cell.
+ * @param column The column of the cell.
+ * @param row The row of the cell.
+ * @param change What is different from a simple pointer.
+ * @returns The state of the pointer.
+ */
+function createPointer(column: number, row: number, change: Partial<ToolPointer> = {}): ToolPointer {
+    // The cells are 10 pixels wide, and there is a margin of 40 pixels around the pattern.
+    const point = { x: 45 + column * 10, y: 45 + row * 10 };
+    return { isCommandPressed: false, isShiftPressed: false, movement: { x: 0, y: 0 }, point, ...change };
+}
+
+describe('Editor', () => {
+    let editor: Editor;
+    let project: PatternProject;
+
+    /**
+     * Uses the selected tool between two cells.
+     * @param start The pointer when it is pressed.
+     * @param end The pointer when it is released.
+     */
+    function drag(start: ToolPointer, end = start): void {
+        editor.press(start, false);
+        editor.move(end);
+        editor.release();
+    }
+
+    /**
+     * Counts the stitches of a color.
+     * @param hex The color, as #RRGGBB.
+     * @returns The number of stitches.
+     */
+    function countStitches(hex: string): number {
+        return project.pattern?.palette.find(color => color.hex === hex)?.count ?? 0;
+    }
+
+    beforeEach(async () => {
+        project = new PatternProject();
+        project.changeSettings({ image: await createImage() });
+        editor = new Editor(project);
+        editor.view.width = 280;
+        editor.view.height = 180;
+    });
+
+    it('should move the pattern', () => {
+        expect(editor.currentTool.cursor).toBe('grab');
+        editor.press(createPointer(0, 0), false);
+        expect(editor.currentTool.cursor).toBe('grabbing');
+        editor.move(createPointer(1, 2, { movement: { x: 10, y: 20 } }));
+        editor.release();
+        expect(editor.currentTool.cursor).toBe('grab');
+        expect(editor.view.offset).toEqual({ x: 10, y: 20 });
+
+        // The pointer is no longer pressed.
+        editor.move(createPointer(3, 3, { movement: { x: 10, y: 10 } }));
+        expect(editor.view.offset).toEqual({ x: 10, y: 20 });
+    });
+
+    it('should move the pattern with the right button, whatever the tool', () => {
+        for (const { name } of editor.tools) {
+            editor.selectTool(name);
+            editor.press(createPointer(0, 0), true);
+            expect(editor.currentTool.name).toBe('move');
+            editor.move(createPointer(0, 0, { movement: { x: 1, y: 0 } }));
+            editor.release();
+            expect(editor.currentTool.name).toBe(name);
+        }
+        expect(editor.view.offset.x).toBe(editor.tools.length);
+        expect(project.history.canUndo).toBe(false);
+        expect(project.selection.cells).toEqual([]);
+    });
+
+    it('should erase all the cells crossed by the pointer, and undo them at once', () => {
+        editor.selectTool('erase');
+        drag(createPointer(0, 0), createPointer(4, 0));
+        expect(countStitches('#FF0000')).toBe(95);
+        project.history.undo();
+        expect(countStitches('#FF0000')).toBe(100);
+    });
+
+    it('should draw with the picked color', () => {
+        editor.selectTool('pick');
+        drag(createPointer(15, 0));
+        editor.selectTool('draw');
+        drag(createPointer(0, 0), createPointer(0, 3));
+        expect(countStitches('#0000FF')).toBe(104);
+    });
+
+    it('should fill a color, or everything with Shift', () => {
+        project.pencil.pickColor('#00FF00');
+        editor.selectTool('fill');
+        drag(createPointer(0, 0));
+        expect(countStitches('#00FF00')).toBe(100);
+        expect(countStitches('#0000FF')).toBe(100);
+        drag(createPointer(0, 0, { isShiftPressed: true }));
+        expect(countStitches('#00FF00')).toBe(200);
+    });
+
+    it('should select a rectangle, then extend it', () => {
+        editor.selectTool('select');
+        editor.press(createPointer(1, 0), false);
+        editor.move(createPointer(2, 1));
+        expect(editor.currentTool.area).toEqual({ bottom: 2, left: 1, right: 3, top: 0 });
+        expect(project.selection.cells).toEqual([]);
+        editor.release();
+        expect(editor.currentTool.area).toBeUndefined();
+        expect(project.selection.cells).toEqual([1, 2, 21, 22]);
+
+        drag(createPointer(5, 0, { isCommandPressed: true }));
+        expect(project.selection.cells).toEqual([1, 2, 5, 21, 22]);
+        drag(createPointer(7, 0, { isShiftPressed: true }));
+        expect(project.selection.cells).toEqual([5, 6, 7]);
+
+        // A click outside of the pattern only unselects without Ctrl and Shift.
+        drag(createPointer(-2, 0, { isCommandPressed: true }));
+        expect(project.selection.cells).toEqual([5, 6, 7]);
+        drag(createPointer(-2, 0));
+        expect(project.selection.cells).toEqual([]);
+    });
+
+    it('should not select anything when the pointer is interrupted', () => {
+        editor.selectTool('select');
+        editor.press(createPointer(1, 0), false);
+        editor.cancel();
+        expect(editor.currentTool.area).toBeUndefined();
+        expect(project.selection.cells).toEqual([]);
+    });
+
+    it('should unselect the stitches with another tool', () => {
+        editor.selectTool('select');
+        drag(createPointer(1, 0));
+        editor.selectTool('draw');
+        expect(project.selection.cells).toEqual([]);
+    });
+
+    it('should only highlight a color for the tools that use it', () => {
+        project.pencil.pickColor('#FF0000');
+        const colors = editor.tools.map(({ name }) => {
+            editor.selectTool(name);
+            return [name, editor.activeColor];
+        });
+        expect(Object.fromEntries(colors)).toEqual({
+            draw: '#FF0000',
+            erase: undefined,
+            fill: '#FF0000',
+            move: undefined,
+            pick: '#FF0000',
+            select: undefined,
+        });
+    });
+});

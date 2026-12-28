@@ -1,0 +1,51 @@
+import type { Component } from 'svelte';
+import type { Point } from '../editorTypes';
+import type { CellBounds } from '$lib/pattern/cellBounds';
+
+/** Identifies a tool. */
+export type ToolName = 'draw' | 'erase' | 'fill' | 'move' | 'pick' | 'select';
+
+/**
+ * The state of the pointer when a tool is used.
+ * @property isCommandPressed True if Ctrl is pressed, or Command on macOS.
+ * @property isShiftPressed True if Shift is pressed.
+ * @property movement The distance from the previous position.
+ * @property point The position, from the top left corner of the view.
+ */
+export type ToolPointer = {
+    isCommandPressed: boolean;
+    isShiftPressed: boolean;
+    movement: Point;
+    point: Point;
+};
+
+/**
+ * A tool of the editor: how it is shown, and what it does with the pointer.
+ * @details To add a tool, create a class of this type, then add it to the list of the `Editor`.
+ * @property area The cells to highlight while the tool is used, if any.
+ * @property cursor The CSS cursor to show over the pattern.
+ * @property hasPencilOptions True to show the stitches and the color of the pencil in the toolbar.
+ * @property icon The icon of its button.
+ * @property label Gives the description of its button.
+ * @property name Identifies the tool.
+ * @property onCancel Called when the pointer is interrupted by the system. Nothing more must be done.
+ * @property onLeave Called when another tool is selected.
+ * @property onMove Called when the pointer moves while it is pressed.
+ * @property onPress Called when the pointer is pressed.
+ * @property onRelease Called when the pointer is released.
+ * @property usesPencilColor True to highlight the color of the pencil in the list of colors.
+ */
+export type EditorTool = {
+    readonly area?: CellBounds | undefined;
+    readonly cursor: 'crosshair' | 'default' | 'grab' | 'grabbing';
+    readonly hasPencilOptions: boolean;
+    readonly icon: Component;
+    readonly label: () => string;
+    readonly name: ToolName;
+    readonly usesPencilColor: boolean;
+    onCancel?: () => void;
+    onLeave?: () => void;
+    onMove?: (pointer: ToolPointer) => void;
+    onPress: (pointer: ToolPointer) => void;
+    onRelease?: () => void;
+};

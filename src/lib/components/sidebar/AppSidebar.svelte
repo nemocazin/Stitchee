@@ -10,46 +10,43 @@
     import { Button } from '$lib/components/ui/button';
     import { Slider } from '$lib/components/ui/slider';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import type { Pattern, PatternShape } from '$lib/pattern/pattern';
+    import type { Pattern } from '$lib/pattern/pattern';
+    import type { PatternSettings } from '$lib/project/patternProject.svelte';
 
     // Limits of the slider of the colors.
     const MIN_COLORS = 2;
     const MAX_COLORS = 60;
 
     /**
-     * @property hasImage True if an image has been imported.
-     * @property maxColors The maximum number of colors of the pattern.
-     * @property onImageLoad Called with each imported image.
-     * @property onMaxColorsChange Called when the maximum number of colors is changed.
-     * @property onResolutionChange Called when the resolution is changed.
-     * @property onShapeChange Called when the shape is changed.
+     * @property onSettingsChange Called with the settings that are changed.
      * @property pattern The current pattern, or undefined if there is none.
-     * @property resolution The resolution of the pattern, from 0 to 100.
-     * @property shape The shape of the pattern.
+     * @property settings The settings of the pattern.
      */
     type Props = {
-        hasImage: boolean;
-        maxColors: number;
-        onImageLoad: (image: ImageBitmap) => void;
-        onMaxColorsChange: (maxColors: number) => void;
-        onResolutionChange: (resolution: number) => void;
-        onShapeChange: (shape: PatternShape) => void;
+        onSettingsChange: (change: Partial<PatternSettings>) => void;
         pattern: Pattern | undefined;
-        resolution: number;
-        shape: PatternShape;
+        settings: PatternSettings;
     };
 
-    const {
-        hasImage,
-        maxColors,
-        onImageLoad,
-        onMaxColorsChange,
-        onResolutionChange,
-        onShapeChange,
-        pattern,
-        resolution,
-        shape,
-    }: Props = $props();
+    const { onSettingsChange, pattern, settings }: Props = $props();
+
+    const { fileName, image, maxColors, resolution, shape } = $derived(settings);
+
+    /**
+     * Changes the resolution of the pattern.
+     * @param newResolution The resolution, from 0 to 100.
+     */
+    function handleResolutionChange(newResolution: number): void {
+        onSettingsChange({ resolution: newResolution });
+    }
+
+    /**
+     * Changes the maximum number of colors of the pattern.
+     * @param newMaxColors The maximum number of colors.
+     */
+    function handleMaxColorsChange(newMaxColors: number): void {
+        onSettingsChange({ maxColors: newMaxColors });
+    }
 </script>
 
 <aside class="flex min-h-0 flex-col border-r bg-card text-card-foreground">
@@ -63,7 +60,12 @@
         <!-- Import -->
         <section class="flex flex-col gap-3">
             <h2 class="text-sm font-medium">{m.import_title()}</h2>
-            <ImageDropzone onLoad={onImageLoad} />
+            <ImageDropzone
+                {fileName}
+                onLoad={(newImage, newFileName) => {
+                    onSettingsChange({ fileName: newFileName, image: newImage });
+                }}
+            />
         </section>
 
         <!-- Resolution -->
@@ -74,11 +76,11 @@
             </div>
             <Slider
                 type="single"
-                bind:value={() => resolution, onResolutionChange}
+                bind:value={() => resolution, handleResolutionChange}
                 min={0}
                 max={100}
                 step={1}
-                disabled={!hasImage}
+                disabled={!image}
                 aria-label={m.resolution()}
             />
             {#if pattern}
@@ -96,11 +98,11 @@
             </div>
             <Slider
                 type="single"
-                bind:value={() => maxColors, onMaxColorsChange}
+                bind:value={() => maxColors, handleMaxColorsChange}
                 min={MIN_COLORS}
                 max={MAX_COLORS}
                 step={1}
-                disabled={!hasImage}
+                disabled={!image}
                 aria-label={m.max_colors()}
             />
         </section>
@@ -116,7 +118,9 @@
                     { icon: SquareIcon, label: m.shape_square(), value: 'square' },
                 ]}
                 value={shape}
-                onChange={onShapeChange}
+                onChange={newShape => {
+                    onSettingsChange({ shape: newShape });
+                }}
             />
         </section>
 

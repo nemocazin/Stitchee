@@ -28,7 +28,7 @@ const BOTTOM_EDGE: ThreadLine = { end: [1, 0.9], start: [0, 0.9] };
 const LEFT_EDGE: ThreadLine = { end: [0.1, 1], start: [0.1, 0] };
 
 /** Lines of thread of each stitch. */
-const STITCH_LINES: Record<Stitch, ThreadLine[]> = {
+export const STITCH_LINES: Record<Stitch, ThreadLine[]> = {
     bottom: [BOTTOM_EDGE],
     bottomLeft: [BOTTOM_EDGE, LEFT_EDGE],
     bottomRight: [BOTTOM_EDGE, RIGHT_EDGE],

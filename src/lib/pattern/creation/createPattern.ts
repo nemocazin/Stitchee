@@ -1,6 +1,6 @@
 import { err, ok, Result } from 'neverthrow';
 import { detectStitches, type DetectedStitch } from './detectStitches';
-import { EMPTY_CELL, getStitchCode, type Pattern, type PatternShape } from '../pattern';
+import { EMPTY_CELL, getStitchCode, isInsideShape, type Pattern, type PatternShape } from '../pattern';
 import { VALUES_PER_PIXEL } from './pixels';
 import { reduceColors } from './reduceColors';
 
@@ -172,23 +172,6 @@ function createStitchCodes({ data }: ImageData, detectedStitches: Map<number, De
 }
 
 /**
- * Checks if a whole stitch, including its corners, is inside of the circle that fits in the pattern.
- * @param column The column of the stitch.
- * @param row The row of the stitch.
- * @param size The number of stitches on each side of the pattern.
- * @returns True if no part of the stitch is outside of the circle.
- */
-function isInsideCircle(column: number, row: number, size: number): boolean {
-    const radius = size / 2;
-
-    // Distance between the center of the circle and the farthest corner of the stitch.
-    const farthestX = Math.abs(column + 0.5 - radius) + 0.5;
-    const farthestY = Math.abs(row + 0.5 - radius) + 0.5;
-
-    return farthestX ** 2 + farthestY ** 2 <= radius ** 2;
-}
-
-/**
  * Makes each pixel either opaque or transparent, since a stitch is either there or not.
  * @details Pixels that are mostly transparent, or that do not fit in the shape, become transparent.
  * @param pixels The pixels of the pattern, which are modified.
@@ -199,9 +182,9 @@ function removeHiddenStitches({ data, height, width }: ImageData, shape: Pattern
         for (let column = 0; column < width; column += 1) {
             const alphaIndex = (row * width + column) * VALUES_PER_PIXEL + 3;
             const isVisible = (data[alphaIndex] ?? 0) >= MIN_ALPHA;
-            const isInsideShape = shape !== 'circle' || isInsideCircle(column, row, width);
+            const isInside = isInsideShape(shape, column, row, width);
 
-            if (isVisible && isInsideShape) {
+            if (isVisible && isInside) {
                 data[alphaIndex] = 255;
             } else {
                 data[alphaIndex] = 0;

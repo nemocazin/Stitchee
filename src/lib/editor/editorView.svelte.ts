@@ -48,6 +48,7 @@ function clampOffset(value: number, viewSize: number, patternSize: number): numb
  * @property cell The size of a stitch, in pixels.
  * @property height The height of the view, in pixels.
  * @property offset The position of the center of the pattern.
+ * @property origin The position of the top left corner of the pattern, from the one of the view.
  * @property width The width of the view, in pixels.
  * @property zoom The zoom level, 1 being the whole pattern fitted to the view.
  */
@@ -67,6 +68,7 @@ export class EditorView {
     readonly zoom = $derived(clamp(this.#requestedZoom, MIN_ZOOM, this.#maxZoom));
     readonly cell = $derived(this.#fitCell * this.zoom);
     readonly offset = $derived.by(() => this.#computeOffset());
+    readonly origin = $derived.by(() => this.#computeOrigin());
 
     readonly canZoomIn = $derived(this.zoom < this.#maxZoom);
     readonly canZoomOut = $derived(this.zoom > MIN_ZOOM);
@@ -107,6 +109,35 @@ export class EditorView {
         this.#requestedOffset = { x: x + deltaX, y: y + deltaY };
     }
 
+    /**
+     * Finds the cell at a position of the view.
+     * @param x The horizontal position, from the left side of the view.
+     * @param y The vertical position, from the top side of the view.
+     * @returns The position of the cell, row by row, or undefined if it is outside of the pattern.
+     */
+    getCellAt(x: number, y: number): number | undefined {
+        const { columns, rows } = this.#getPattern() ?? { columns: 0, rows: 0 };
+        const column = Math.floor((x - this.origin.x) / this.cell);
+        const row = Math.floor((y - this.origin.y) / this.cell);
+        if (column < 0 || column >= columns || row < 0 || row >= rows) {
+            return undefined;
+        }
+        return row * columns + column;
+    }
+
+    /**
+     * Finds the cell of the pattern that is the closest to a position of the view.
+     * @param x The horizontal position, from the left side of the view.
+     * @param y The vertical position, from the top side of the view.
+     * @returns The position of the cell, row by row.
+     */
+    getClosestCell(x: number, y: number): number {
+        const { columns, rows } = this.#getPattern() ?? { columns: 1, rows: 1 };
+        const column = clamp(Math.floor((x - this.origin.x) / this.cell), 0, columns - 1);
+        const row = clamp(Math.floor((y - this.origin.y) / this.cell), 0, rows - 1);
+        return row * columns + column;
+    }
+
     /** Shows the whole pattern at the center of the view. */
     fit(): void {
         this.#requestedZoom = 1;
@@ -136,6 +167,18 @@ export class EditorView {
         return {
             x: clampOffset(this.#requestedOffset.x, this.width, columns * this.cell),
             y: clampOffset(this.#requestedOffset.y, this.height, rows * this.cell),
+        };
+    }
+
+    /**
+     * Computes the position of the pattern in the view.
+     * @returns The position of its top left corner.
+     */
+    #computeOrigin(): Point {
+        const { columns, rows } = this.#getPattern() ?? { columns: 0, rows: 0 };
+        return {
+            x: (this.width - columns * this.cell) / 2 + this.offset.x,
+            y: (this.height - rows * this.cell) / 2 + this.offset.y,
         };
     }
 }
