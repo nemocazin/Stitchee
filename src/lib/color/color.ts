@@ -1,4 +1,10 @@
 /**
+ * Shades closer than this look like a single color.
+ * This is a distance in the OKLab color space, where black and white are 1 apart.
+ */
+export const MIN_COLOR_DISTANCE = 0.05;
+
+/**
  * A color in the OKLab color space.
  * @property a The position between green and red.
  * @property b The position between blue and yellow.
@@ -53,6 +59,19 @@ export function toOklab(rgb: number): OklabColor {
  */
 export function toHex(rgb: number): string {
     return `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
+}
+
+/**
+ * Reads a color written in hexadecimal notation.
+ * @param text The text to read, as #RRGGBB. The # is optional.
+ * @returns The color, as 0xRRGGBB, or undefined if the text is not a color.
+ */
+export function parseHex(text: string): number | undefined {
+    const hex = text.trim();
+    if (!/^#?[0-9a-f]{6}$/i.test(hex)) {
+        return undefined;
+    }
+    return Number.parseInt(hex.replace('#', ''), 16);
 }
 
 /**

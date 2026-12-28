@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { SvelteMap } from 'svelte/reactivity';
     import AppSidebar from '$lib/components/sidebar/AppSidebar.svelte';
     import ColorPanel from '$lib/components/colors/ColorPanel.svelte';
     import PatternEditor from '$lib/components/editor/PatternEditor.svelte';
     import { createPattern, getDefaultResolution } from '$lib/pattern/creation/createPattern';
+    import { recolorPattern } from '$lib/pattern/editing/recolorPattern';
     import type { DisplayMode, PatternShape } from '$lib/pattern/pattern';
 
     // Settings chosen in the sidebar.
@@ -16,13 +18,17 @@
 
     // The pattern is created again each time a setting changes.
     const result = $derived(image && createPattern(image, resolution, shape, maxColors));
-    const pattern = $derived(result?.unwrapOr(undefined));
+    const originalPattern = $derived(result?.unwrapOr(undefined));
     const error = $derived(
         result?.match(
             () => undefined,
             reason => reason,
         ),
     );
+
+    // Colors chosen by the user, by original color. They are applied afterwards so that they survive a new setting.
+    const newColors = new SvelteMap<string, string>();
+    const pattern = $derived(originalPattern && recolorPattern(originalPattern, newColors));
 
     /**
      * Changes the resolution of the pattern.
@@ -57,6 +63,18 @@
     }
 
     /**
+     * Changes a color of the pattern.
+     * @param index The position of the color in the palette.
+     * @param hex The new color, as #RRGGBB.
+     */
+    function handleColorChange(index: number, hex: string): void {
+        const originalColor = originalPattern?.palette[index];
+        if (originalColor) {
+            newColors.set(originalColor.hex, hex);
+        }
+    }
+
+    /**
      * Replaces the current image.
      * @param newImage The imported image.
      */
@@ -64,6 +82,7 @@
         const previousImage = image;
         image = newImage;
         resolution = getDefaultResolution(newImage);
+        newColors.clear();
 
         // Free the memory of the previous image, now that it is no longer used.
         previousImage?.close();
@@ -86,5 +105,5 @@
     {#key image}
         <PatternEditor {displayMode} {error} {pattern} onDisplayModeChange={handleDisplayModeChange} />
     {/key}
-    <ColorPanel {pattern} />
+    <ColorPanel {pattern} onColorChange={handleColorChange} />
 </div>

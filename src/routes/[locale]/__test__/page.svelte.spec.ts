@@ -24,6 +24,19 @@ async function createImageFile(name: string, width = 200, colors = ['#ff0000']):
     return new File([await canvas.convertToBlob()], name, { type: 'image/png' });
 }
 
+/**
+ * Reads the color at the center of the pattern.
+ * @returns The red, green and blue values.
+ */
+function readCenterColor(): number[] {
+    const canvas = document.querySelector('main canvas');
+    if (!(canvas instanceof HTMLCanvasElement)) {
+        return [];
+    }
+    const pixel = canvas.getContext('2d')?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1);
+    return Array.from(pixel?.data ?? []).slice(0, 3);
+}
+
 describe('/+page.svelte', () => {
     it('should render the sidebar, the empty editor and the colors', async () => {
         render(Page);
@@ -87,6 +100,49 @@ describe('/+page.svelte', () => {
         await page.getByRole('slider').last().click();
         await userEvent.keyboard('{Home}');
         await expect.poll(() => page.getByRole('listitem').elements().length).toBe(2);
+    });
+
+    it('should change a color of the pattern, and keep it when a setting changes', async () => {
+        // The pattern is only visible in a window that is wide enough.
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByRole('radio', { name: 'Pixels' }).click();
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await expect.poll(readCenterColor).toEqual([255, 0, 0]);
+
+        // Type a hex color, then a channel.
+        await page.getByRole('button', { name: 'Change #FF0000' }).click();
+        await page.getByLabelText('Hex').fill('#102030');
+        await expect.element(page.getByText('#102030')).toBeInTheDocument();
+        await page.getByLabelText('G', { exact: true }).fill('255');
+        await expect.element(page.getByText('#10FF30')).toBeInTheDocument();
+        await expect.poll(readCenterColor).toEqual([16, 255, 48]);
+
+        // A new setting keeps the color, and a new image does not.
+        await userEvent.keyboard('{Escape}');
+        await page.getByRole('radio', { name: 'Circle' }).click();
+        await expect.element(page.getByText('60 × 60 stitches')).toBeInTheDocument();
+        await expect.element(page.getByText('#10FF30')).toBeInTheDocument();
+        await page.getByLabelText('cat.png').upload(await createImageFile('dog.png'));
+        await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
+    });
+
+    it('should copy a color from another one', async () => {
+        render(Page);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('flag.png', 200, ['red', 'blue']));
+
+        // Cancel the first time.
+        await page.getByRole('button', { name: 'Change #FF0000' }).click();
+        await page.getByRole('button', { name: 'Copy another color' }).click();
+        await expect.element(page.getByText('Click the color to copy')).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await expect.element(page.getByText('Click the color to copy')).not.toBeInTheDocument();
+
+        await page.getByRole('button', { name: 'Change #FF0000' }).click();
+        await page.getByRole('button', { name: 'Copy another color' }).click();
+        await page.getByRole('button', { name: 'Copy #0000FF' }).click();
+        await expect.poll(() => page.getByText('#0000FF').elements().length).toBe(2);
+        await expect.element(page.getByText('#FF0000')).not.toBeInTheDocument();
     });
 
     it('should import a dropped image', async () => {

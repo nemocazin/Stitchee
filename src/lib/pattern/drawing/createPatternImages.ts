@@ -1,3 +1,4 @@
+import { parseHex } from '$lib/color/color';
 import { EMPTY_CELL, getStitchCode, STITCHES, type Pattern, type Stitch } from '../pattern';
 
 /**
@@ -27,7 +28,7 @@ export type PatternImages = {
  * @returns The four values of the pixel, as a single number.
  */
 function toPixel(hex: string): number {
-    const rgb = Number.parseInt(hex.slice(1), 16);
+    const rgb = parseHex(hex) ?? 0;
     const red = rgb >> 16;
     const green = (rgb >> 8) & 0xff;
     const blue = rgb & 0xff;

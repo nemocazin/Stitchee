@@ -1,12 +1,6 @@
-import { getSquaredDistance, toHex, toOklab, type OklabColor } from './color';
+import { getSquaredDistance, MIN_COLOR_DISTANCE, toHex, toOklab, type OklabColor } from '$lib/color/color';
 import type { PatternColor } from '../pattern';
 import { VALUES_PER_PIXEL } from './pixels';
-
-/**
- * Shades closer than this always become a single color, even if the pattern is allowed to have more colors.
- * This is a distance in the OKLab color space, where black and white are 1 apart.
- */
-const MIN_COLOR_DISTANCE = 0.05;
 
 /** Number of colors that can be written as 0xRRGGBB. */
 const RGB_COLOR_COUNT = 2 ** 24;
@@ -129,7 +123,7 @@ function listColors(data: Uint8ClampedArray, colorTable: Uint32Array): ImageColo
 }
 
 /**
- * Creates a palette in which no colors are too similar.
+ * Creates a palette in which no colors are too similar, even if the pattern is allowed to have more colors.
  * @param colors The colors to choose from, from the most to the least used.
  * @returns The most used colors that differ enough from each other.
  */
