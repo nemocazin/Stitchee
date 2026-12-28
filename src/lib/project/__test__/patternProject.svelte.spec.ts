@@ -1,0 +1,157 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { PatternProject } from '../patternProject.svelte';
+
+/**
+ * Creates an image with a red half and a blue half.
+ * @returns The image, 20 pixels wide and 10 pixels high.
+ */
+async function createImage(): Promise<ImageBitmap> {
+    const canvas = new OffscreenCanvas(20, 10);
+    const context = canvas.getContext('2d');
+    if (context) {
+        context.fillStyle = '#ff0000';
+        context.fillRect(0, 0, 10, 10);
+        context.fillStyle = '#0000ff';
+        context.fillRect(10, 0, 10, 10);
+    }
+    return await createImageBitmap(canvas);
+}
+
+describe('PatternProject', () => {
+    let project: PatternProject;
+
+    /**
+     * Lists the colors of the pattern.
+     * @returns The number of stitches of each color, by color.
+     */
+    function listColors(): Record<string, number> {
+        return Object.fromEntries((project.pattern?.palette ?? []).map(({ count, hex }) => [hex, count]));
+    }
+
+    /**
+     * Selects a single cell, as a click does.
+     * @param cell The position of the cell.
+     */
+    function selectCell(cell: number): void {
+        project.selection.select({ end: cell, isAdding: false, start: cell });
+    }
+
+    beforeEach(async () => {
+        project = new PatternProject();
+        project.changeSettings({ fileName: 'flag.png', image: await createImage() });
+    });
+
+    it('should undo and redo the edits', () => {
+        selectCell(0);
+        project.changeSelectedColor('#00FF00');
+        project.eraseSelection();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#00FF00': 0, '#FF0000': 99 });
+
+        project.history.undo();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#00FF00': 1, '#FF0000': 99 });
+        project.history.undo();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
+        expect(project.history).toMatchObject({ canRedo: true, canUndo: false });
+
+        project.history.redo();
+        expect(listColors()).toMatchObject({ '#00FF00': 1 });
+
+        // A new edit replaces the ones that were undone.
+        project.changePaletteColor(0, '#FFFFFF');
+        expect(project.history.canRedo).toBe(false);
+    });
+
+    it('should undo all the colors tried in a picker at once', () => {
+        const group = Symbol('test');
+        selectCell(0);
+        for (const hex of ['#111111', '#222222', '#333333']) {
+            project.changeSelectedColor(hex, group);
+        }
+
+        // The colors that were not kept are not in the palette.
+        expect(listColors()).toEqual({ '#0000FF': 100, '#333333': 1, '#FF0000': 99 });
+        project.history.undo();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
+    });
+
+    it('should erase a stroke, and undo it at once', () => {
+        const group = Symbol('test');
+        project.erase([0], group);
+        project.erase([0, 1, 10], group);
+        expect(listColors()).toEqual({ '#0000FF': 99, '#FF0000': 98 });
+        expect(Array.from(project.pattern?.stitchCodes.slice(0, 3) ?? [])).toEqual([0, 0, 1]);
+
+        project.history.undo();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
+    });
+
+    it('should draw with the picked color', () => {
+        project.pickColor(0);
+        expect(project.pencil.color).toBe('#FF0000');
+        project.pickColor(10);
+        expect(project.pencil.color).toBe('#0000FF');
+        project.draw([0, 1], Symbol('test'));
+        expect(listColors()).toEqual({ '#0000FF': 102, '#FF0000': 98 });
+
+        // An empty cell has no color to pick.
+        project.erase([5], Symbol('test'));
+        project.pickColor(5);
+        expect(project.pencil.color).toBe('#0000FF');
+    });
+
+    it('should keep the pencil on a color that is changed', () => {
+        project.pickColor(10);
+        const index = project.pattern?.palette.findIndex(({ hex }) => hex === '#0000FF') ?? 0;
+        project.changePaletteColor(index, '#00FF00');
+
+        expect(project.pencil.color).toBe('#00FF00');
+    });
+
+    it('should edit all the selected stitches, and undo it at once', () => {
+        project.selection.select({ end: 10, isAdding: false, start: 9 });
+        project.changeSelectedColor('#00FF00');
+        expect(listColors()).toEqual({ '#0000FF': 99, '#00FF00': 2, '#FF0000': 99 });
+        project.eraseSelection();
+        expect(project.selection.cells).toEqual([]);
+
+        project.history.undo();
+        project.history.undo();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
+    });
+
+    it('should wait for a confirmation before discarding edited stitches', () => {
+        selectCell(0);
+        project.changeSelectedStitches('top');
+
+        project.changeSettings({ resolution: 50 });
+        expect(project.settings.resolution).toBe(100);
+        project.cancelChange();
+        expect(project).toMatchObject({ pendingChange: undefined, pattern: { columns: 20 } });
+
+        project.changeSettings({ resolution: 50 });
+        project.confirmChange();
+        expect(project).toMatchObject({ pendingChange: undefined, pattern: { columns: 10 } });
+        expect(project.history.canUndo).toBe(false);
+    });
+
+    it('should not ask for a confirmation once the stitches are restored', () => {
+        selectCell(0);
+        project.eraseSelection();
+        project.history.undo();
+
+        project.changeSettings({ resolution: 50 });
+        expect(project.settings.resolution).toBe(50);
+    });
+
+    it('should keep the colors of the palette with new settings, but not with a new image', async () => {
+        const index = project.pattern?.palette.findIndex(({ hex }) => hex === '#FF0000') ?? 0;
+        project.changePaletteColor(index, '#00FF00');
+
+        project.changeSettings({ resolution: 50 });
+        project.changeSettings({ resolution: 100 });
+        expect(listColors()).toEqual({ '#0000FF': 100, '#00FF00': 100 });
+
+        project.changeSettings({ image: await createImage() });
+        expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
+    });
+});

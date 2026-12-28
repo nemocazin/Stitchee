@@ -10,6 +10,3 @@ export type Point = {
 
 /** 1 to zoom in, -1 to zoom out. */
 export type ZoomDirection = 1 | -1;
-
-/** What the pointer does on the pattern. */
-export type Tool = 'draw' | 'erase' | 'move' | 'pick';

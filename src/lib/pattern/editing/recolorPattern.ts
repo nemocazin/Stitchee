@@ -25,7 +25,6 @@ function findNewColor(hex: string, newColors: ReadonlyMap<string, string>): stri
 /**
  * Replaces colors of a pattern.
  * @details Colors keep their position in the palette, even if two of them become the same.
- * This way, they can still be changed separately.
  * @param pattern The original pattern, which is not modified.
  * @param newColors The new colors, by original color. They are all written as #RRGGBB.
  * @returns The pattern with its new colors.

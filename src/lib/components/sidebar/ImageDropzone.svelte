@@ -6,10 +6,12 @@
     import { cn } from '$lib/utils';
 
     /**
-     * @property onLoad Called with each imported image.
+     * @property fileName The name of the current file, or undefined if there is none.
+     * @property onLoad Called with each imported image, and the name of its file.
      */
     type Props = {
-        onLoad: (image: ImageBitmap) => void;
+        fileName: string | undefined;
+        onLoad: (image: ImageBitmap, fileName: string) => void;
     };
 
     /**
@@ -22,7 +24,7 @@
         reason: ImageError;
     };
 
-    const { onLoad }: Props = $props();
+    const { fileName, onLoad }: Props = $props();
 
     // Messages of the alert.
     const errorTitles: Record<ImageError, () => string> = {
@@ -36,7 +38,6 @@
         unsupported: m.error_unsupported_description,
     };
 
-    let fileName = $state<string>();
     let isDragging = $state(false);
     let isErrorOpen = $state(false);
 
@@ -69,8 +70,7 @@
 
         result.match(
             image => {
-                fileName = file.name;
-                onLoad(image);
+                onLoad(image, file.name);
             },
             reason => {
                 failure = { fileName: file.name, reason };

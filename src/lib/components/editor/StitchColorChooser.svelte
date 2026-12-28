@@ -1,0 +1,70 @@
+<script lang="ts">
+    import type { Snippet } from 'svelte';
+    import ColorPicker from '$lib/components/colors/ColorPicker.svelte';
+    import { Button } from '$lib/components/ui/button';
+    import { m } from '$lib/generated/paraglide/messages.js';
+    import type { PatternColor } from '$lib/pattern/pattern';
+    import { cn } from '$lib/utils';
+
+    /**
+     * @property children Buttons to add at the bottom, if any.
+     * @property hex The current color as #RRGGBB, or undefined if there are several ones.
+     * @property onChange Called with the new color, and a symbol shared by the colors to undo together.
+     * @property palette The colors of the pattern.
+     */
+    type Props = {
+        children?: Snippet;
+        hex: string | undefined;
+        onChange: (hex: string, group?: symbol) => void;
+        palette: PatternColor[];
+    };
+
+    const { children, hex, onChange, palette }: Props = $props();
+
+    // Color shown by the picker when there is no current one.
+    const DEFAULT_COLOR = '#000000';
+
+    let isPickerOpen = $state(false);
+
+    // Several positions of the palette can have the same color: it is only shown once.
+    const colors = $derived([...new Set(palette.filter(({ count }) => count > 0).map(color => color.hex))]);
+
+    /** Shows either the colors of the pattern, or the picker to choose any other color. */
+    function togglePicker(): void {
+        isPickerOpen = !isPickerOpen;
+    }
+</script>
+
+{#if isPickerOpen}
+    <ColorPicker hex={hex ?? DEFAULT_COLOR} {onChange} />
+{:else}
+    <div class="-m-1 grid max-h-32 grid-cols-7 gap-2 overflow-y-auto p-1" role="group" aria-label={m.stitch_color()}>
+        {#each colors as color (color)}
+            <button
+                type="button"
+                class={cn(
+                    'aspect-square cursor-pointer rounded-md border border-foreground/15 outline-none hover:ring-2 hover:ring-ring/50 focus-visible:ring-2 focus-visible:ring-ring',
+                    color === hex && 'ring-2 ring-ring',
+                )}
+                style:background-color={color}
+                aria-label={m.stitch_use_color({ hex: color })}
+                aria-pressed={color === hex}
+                title={color}
+                onclick={() => {
+                    onChange(color);
+                }}
+            ></button>
+        {/each}
+    </div>
+{/if}
+
+<div class="flex gap-2">
+    <Button variant="outline" class="flex-1" onclick={togglePicker}>
+        {#if isPickerOpen}
+            {m.stitch_pattern_colors()}
+        {:else}
+            {m.stitch_other_color()}
+        {/if}
+    </Button>
+    {@render children?.()}
+</div>

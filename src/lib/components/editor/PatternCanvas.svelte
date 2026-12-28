@@ -1,72 +1,70 @@
 <script lang="ts">
-    import type { ZoomDirection } from './editorTypes';
-    import type { EditorView } from './editorView.svelte';
+    import SelectionMarquee from './SelectionMarquee.svelte';
+    import type { Editor } from '$lib/editor/editor.svelte';
+    import type { ZoomDirection } from '$lib/editor/editorTypes';
+    import type { ToolPointer } from '$lib/editor/tools/editorTool';
+    import { m } from '$lib/generated/paraglide/messages.js';
     import { createPatternImages } from '$lib/pattern/drawing/createPatternImages';
     import { drawPattern } from '$lib/pattern/drawing/drawPattern';
-    import { m } from '$lib/generated/paraglide/messages.js';
+    import { createSelectionOutline } from '$lib/pattern/drawing/selectionOutline';
     import type { DisplayMode, Pattern } from '$lib/pattern/pattern';
 
     /**
-     * @property canPan True if dragging moves the pattern.
      * @property displayMode How the pattern is displayed.
+     * @property editor The editor whose tools are used on the pattern.
      * @property pattern The pattern to draw.
-     * @property view The zoom and the position of the pattern.
+     * @property selectedCells The positions of the selected cells.
      */
     type Props = {
-        canPan: boolean;
         displayMode: DisplayMode;
+        editor: Editor;
         pattern: Pattern;
-        view: EditorView;
+        selectedCells: number[];
     };
 
-    const { canPan, displayMode, pattern, view }: Props = $props();
+    const { displayMode, editor, pattern, selectedCells }: Props = $props();
+
+    const { currentTool, view } = $derived(editor);
 
     let canvas: HTMLCanvasElement;
     let pixelRatio = $state(1);
-    let isPanning = $state(false);
 
     // The images only depend on the pattern, so they are kept when it is moved or resized.
     const images = $derived(createPatternImages(pattern));
+    const selectionOutline = $derived(createSelectionOutline(selectedCells, pattern.columns));
 
     // Draw the pattern again each time it changes, or is moved or resized.
     $effect(() => {
-        const { cell, height, offset, width } = view;
-        drawPattern(canvas, pattern, images, {
-            cell,
-            displayMode,
-            height,
-            pixelRatio,
-            width,
-            x: (width - pattern.columns * cell) / 2 + offset.x,
-            y: (height - pattern.rows * cell) / 2 + offset.y,
-        });
+        const { cell, height, origin, width } = view;
+        const patternView = { cell, displayMode, height, pixelRatio, width, x: origin.x, y: origin.y };
+        drawPattern(canvas, pattern, images, patternView, selectionOutline);
     });
 
     /**
-     * Starts moving the pattern.
-     * @param event The event of the pressed pointer.
+     * Reads the state of the pointer.
+     * @param event The event of the pointer.
+     * @returns The state to give to the tools.
      */
-    function handlePointerDown(event: PointerEvent): void {
-        if (canPan && event.button === 0) {
-            // Keep receiving the events when the pointer leaves the canvas.
-            canvas.setPointerCapture(event.pointerId);
-            isPanning = true;
-        }
+    function readPointer(event: PointerEvent): ToolPointer {
+        return {
+            isCommandPressed: event.ctrlKey || event.metaKey,
+            isShiftPressed: event.shiftKey,
+            movement: { x: event.movementX, y: event.movementY },
+            point: { x: event.offsetX, y: event.offsetY },
+        };
     }
 
     /**
-     * Moves the pattern along with the pointer.
-     * @param event The event of the moved pointer.
+     * Starts to use a tool. The middle button is ignored.
+     * @param event The event of the pressed pointer.
      */
-    function handlePointerMove(event: PointerEvent): void {
-        if (isPanning) {
-            view.pan(event.movementX, event.movementY);
+    function handlePointerDown(event: PointerEvent): void {
+        const isRightButton = event.button === 2;
+        if (event.button === 0 || isRightButton) {
+            // Keep receiving the events when the pointer leaves the canvas.
+            canvas.setPointerCapture(event.pointerId);
+            editor.press(readPointer(event), isRightButton);
         }
-    }
-
-    /** Stops moving the pattern. */
-    function stopPanning(): void {
-        isPanning = false;
     }
 
     /**
@@ -93,14 +91,25 @@
 
 <canvas
     bind:this={canvas}
-    class={[
-        'absolute inset-0 size-full touch-none',
-        { 'cursor-grab': canPan && !isPanning, 'cursor-grabbing': isPanning },
-    ]}
+    class="absolute inset-0 size-full touch-none"
+    style:cursor={currentTool.cursor}
     aria-label={m.canvas_label()}
+    oncontextmenu={event => {
+        event.preventDefault();
+    }}
     onpointerdown={handlePointerDown}
-    onpointermove={handlePointerMove}
-    onpointerup={stopPanning}
-    onpointercancel={stopPanning}
+    onpointermove={event => {
+        editor.move(readPointer(event));
+    }}
+    onpointerup={() => {
+        editor.release();
+    }}
+    onpointercancel={() => {
+        editor.cancel();
+    }}
     onwheel={handleWheel}
 ></canvas>
+
+{#if currentTool.area}
+    <SelectionMarquee area={currentTool.area} {view} />
+{/if}

@@ -1,0 +1,105 @@
+import { EditorView } from './editorView.svelte';
+import { DrawTool } from './tools/drawTool';
+import type { EditorTool, ToolName, ToolPointer } from './tools/editorTool';
+import { EraseTool } from './tools/eraseTool';
+import { FillTool } from './tools/fillTool';
+import { MoveTool } from './tools/moveTool.svelte';
+import { PickTool } from './tools/pickTool';
+import { SelectTool } from './tools/selectTool.svelte';
+import type { PatternProject } from '$lib/project/patternProject.svelte';
+
+/**
+ * The editor of a pattern: its view and its tools.
+ * @property activeColor The color to highlight in the list of colors, or undefined if the tool does not use any.
+ * @property currentTool The tool being used, which is not the selected one while the right button is pressed.
+ * @property tool The selected tool.
+ * @property tools All the tools, in the order of the toolbar.
+ * @property view The zoom and the position of the pattern.
+ */
+export class Editor {
+    readonly view: EditorView;
+    readonly tools: readonly EditorTool[];
+
+    readonly #moveTool: MoveTool;
+    readonly #project: PatternProject;
+    #toolName = $state<ToolName>('move');
+    #pressedTool = $state.raw<EditorTool>();
+
+    readonly tool: EditorTool = $derived.by(
+        () => this.tools.find(({ name }) => name === this.#toolName) ?? this.#moveTool,
+    );
+    readonly currentTool: EditorTool = $derived(this.#pressedTool ?? this.tool);
+    readonly activeColor = $derived.by(() => this.#getActiveColor());
+
+    /**
+     * Creates an editor that shows the whole pattern.
+     * @param project The project to edit.
+     */
+    constructor(project: PatternProject) {
+        this.#project = project;
+        this.view = new EditorView(() => project.pattern);
+        this.#moveTool = new MoveTool(this.view);
+        this.tools = [
+            this.#moveTool,
+            new SelectTool(project, this.view),
+            new DrawTool(project, this.view),
+            new FillTool(project, this.view),
+            new EraseTool(project, this.view),
+            new PickTool(project, this.view),
+        ];
+    }
+
+    /**
+     * Selects a tool.
+     * @param name The name of the tool.
+     */
+    selectTool(name: ToolName): void {
+        this.tool.onLeave?.();
+        this.#toolName = name;
+    }
+
+    /**
+     * Starts to use the selected tool.
+     * @param pointer The state of the pointer.
+     * @param isRightButton True if the right button is pressed, which always moves the pattern.
+     */
+    press(pointer: ToolPointer, isRightButton: boolean): void {
+        let { tool } = this;
+        if (isRightButton) {
+            tool = this.#moveTool;
+        }
+        this.#pressedTool = tool;
+        tool.onPress(pointer);
+    }
+
+    /**
+     * Continues to use the tool, if the pointer is pressed.
+     * @param pointer The state of the pointer.
+     */
+    move(pointer: ToolPointer): void {
+        this.#pressedTool?.onMove?.(pointer);
+    }
+
+    /** Stops using the tool. */
+    release(): void {
+        this.#pressedTool?.onRelease?.();
+        this.#pressedTool = undefined;
+    }
+
+    /** Stops using the tool when the pointer is interrupted by the system. */
+    cancel(): void {
+        this.#pressedTool?.onCancel?.();
+        this.#pressedTool = undefined;
+    }
+
+    /**
+     * Finds the color to highlight in the list of colors.
+     * @returns The color as #RRGGBB, or undefined if the tool does not use any.
+     */
+    #getActiveColor(): string | undefined {
+        if (this.tool.usesPencilColor) {
+            return this.#project.pencil.color;
+        }
+        return undefined;
+    }
+}

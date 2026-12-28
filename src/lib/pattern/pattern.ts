@@ -61,3 +61,24 @@ export type Pattern = {
 export function getStitchCode(stitch: Stitch): number {
     return STITCHES.indexOf(stitch) + 1;
 }
+
+/**
+ * Checks if a whole stitch, including its corners, is inside of the fabric.
+ * @param shape The shape of the fabric.
+ * @param column The column of the stitch.
+ * @param row The row of the stitch.
+ * @param columns The number of cells in a row. A circle has as many rows.
+ * @returns True if no part of the stitch is outside of the fabric.
+ */
+export function isInsideShape(shape: PatternShape, column: number, row: number, columns: number): boolean {
+    if (shape !== 'circle') {
+        return true;
+    }
+
+    // Distance between the center of the circle and the farthest corner of the stitch.
+    const radius = columns / 2;
+    const farthestX = Math.abs(column + 0.5 - radius) + 0.5;
+    const farthestY = Math.abs(row + 0.5 - radius) + 0.5;
+
+    return farthestX ** 2 + farthestY ** 2 <= radius ** 2;
+}

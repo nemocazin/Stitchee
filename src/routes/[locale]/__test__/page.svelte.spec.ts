@@ -81,7 +81,7 @@ describe('/+page.svelte', () => {
     it('should keep the display mode when another image is imported', async () => {
         render(Page);
         const pixels = page.getByRole('radio', { name: 'Pixels' });
-        await expect.element(page.getByRole('radio', { name: 'Stitches' })).toBeChecked();
+        await expect.element(page.getByRole('radio', { name: 'Stitches', exact: true })).toBeChecked();
 
         await pixels.click();
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
@@ -143,6 +143,208 @@ describe('/+page.svelte', () => {
         await page.getByRole('button', { name: 'Copy #0000FF' }).click();
         await expect.poll(() => page.getByText('#0000FF').elements().length).toBe(2);
         await expect.element(page.getByText('#FF0000')).not.toBeInTheDocument();
+    });
+
+    it('should edit a stitch, then warn before discarding it', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await page.getByRole('radio', { name: 'Select stitches' }).click();
+
+        // The click is at the center of the pattern.
+        const canvas = page.getByLabelText('Cross stitch pattern');
+        await canvas.click();
+        await expect
+            .element(page.getByRole('button', { name: 'Cross', exact: true }))
+            .toHaveAttribute('aria-pressed', 'true');
+        await page.getByRole('button', { name: 'Top edge' }).click();
+        await expect.element(page.getByRole('button', { name: 'Top edge' })).toHaveAttribute('aria-pressed', 'true');
+
+        // Change its color, then delete it.
+        await page.getByRole('button', { name: 'Other color' }).click();
+        await page.getByLabelText('Hex').fill('#00FF00');
+        await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
+        await expect.element(page.getByText('1 stitch', { exact: true })).toBeInTheDocument();
+        await page.getByRole('button', { name: 'Delete the selection' }).click();
+        await expect.element(page.getByText('#00FF00')).not.toBeInTheDocument();
+        await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
+
+        // Keep the changes, then discard them.
+        await page.getByRole('radio', { name: 'Circle' }).click();
+        await page.getByRole('button', { name: 'Keep my changes' }).click();
+        await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument();
+        await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
+        await page.getByRole('radio', { name: 'Circle' }).click();
+        await page.getByRole('button', { name: 'Discard' }).click();
+        await expect.element(page.getByText('60 × 60 stitches')).toBeInTheDocument();
+    });
+
+    it('should select several stitches with the mouse, Ctrl and Shift', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('flag.png', 200, ['red', 'blue']));
+        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        const canvas = page.getByLabelText('Cross stitch pattern');
+        const { height, width } = canvas.element().getBoundingClientRect();
+        const cell = Math.min((width - 80) / 120, (height - 80) / 60);
+
+        /**
+         * Finds a position on the canvas.
+         * @param column The number of cells from the center of the pattern.
+         * @param row The number of cells from the center of the pattern.
+         * @returns The position of the middle of the cell.
+         */
+        function getPosition(column: number, row: number): { x: number; y: number } {
+            return { x: width / 2 + (column + 0.5) * cell, y: height / 2 + (row + 0.5) * cell };
+        }
+
+        // Drag over 4 × 3 cells, on both colors.
+        await userEvent.dragAndDrop(canvas, canvas, {
+            sourcePosition: getPosition(-2, 0),
+            targetPosition: getPosition(1, 2),
+        });
+        await expect.element(page.getByText('12 stitches selected')).toBeInTheDocument();
+        await expect
+            .element(page.getByRole('button', { name: 'Use #FF0000' }))
+            .toHaveAttribute('aria-pressed', 'false');
+
+        // Remove a cell, then add another one.
+        await canvas.click({ modifiers: ['Control'], position: getPosition(0, 0) });
+        await expect.element(page.getByText('11 stitches selected')).toBeInTheDocument();
+        await canvas.click({ modifiers: ['Control'], position: getPosition(5, 5) });
+        await expect.element(page.getByText('12 stitches selected')).toBeInTheDocument();
+
+        // Extend from the last clicked cell.
+        await canvas.click({ modifiers: ['Shift'], position: getPosition(9, 6) });
+        await expect.element(page.getByText('10 stitches selected')).toBeInTheDocument();
+        await page.getByRole('button', { name: 'Delete the selection' }).click();
+        await expect.element(page.getByText('3,590 stitches')).toBeInTheDocument();
+
+        // A click outside of the pattern unselects everything.
+        await canvas.click({ position: getPosition(-5, -5) });
+        await expect.element(page.getByRole('region', { name: 'Selection' })).toBeInTheDocument();
+        await canvas.click({ position: { x: 5, y: height - 5 } });
+        await expect.element(page.getByRole('region', { name: 'Selection' })).not.toBeInTheDocument();
+    });
+
+    it('should draw with the pencil', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        const file = await createImageFile('flag.png', 200, ['red', 'white', 'white', 'white', 'white']);
+        await page.getByLabelText('Drop an image here').upload(file);
+        await expect.element(page.getByRole('button', { name: 'Cross', exact: true })).not.toBeInTheDocument();
+
+        // The cross is selected by default, with a color that is not white.
+        await page.getByRole('radio', { name: 'Draw' }).click();
+        const cross = page.getByRole('button', { name: 'Cross', exact: true });
+        await expect.element(cross).toHaveAttribute('aria-pressed', 'true');
+        await page.getByRole('button', { name: 'Diagonal up' }).click();
+        await expect.element(cross).toHaveAttribute('aria-pressed', 'false');
+        await page.getByLabelText('Cross stitch pattern').click();
+        await expect.element(page.getByText('1,441 stitches')).toBeInTheDocument();
+
+        // The stitch that was drawn is the selected one.
+        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await page.getByLabelText('Cross stitch pattern').click();
+        const diagonal = page.getByRole('button', { name: 'Diagonal up' });
+        await expect.element(diagonal).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('should pick a color, then erase', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        const file = await createImageFile('flag.png', 200, ['red', 'red', 'blue', 'red', 'red']);
+        await page.getByLabelText('Drop an image here').upload(file);
+        const canvas = page.getByLabelText('Cross stitch pattern');
+        const blue = page.getByRole('listitem').filter({ hasText: '#0000FF' });
+        await expect.element(blue).toHaveAttribute('aria-current', 'false');
+
+        // The center of the pattern is blue.
+        await page.getByRole('radio', { name: 'Pick a color' }).click();
+        await canvas.click();
+        await expect.element(blue).toHaveAttribute('aria-current', 'true');
+        await page.getByRole('radio', { name: 'Draw' }).click();
+        await expect.element(page.getByRole('button', { name: 'Drawing color: #0000FF' })).toBeInTheDocument();
+
+        await page.getByRole('radio', { name: 'Erase' }).click();
+        await canvas.click();
+        await expect.element(page.getByText('1,439 stitches')).toBeInTheDocument();
+    });
+
+    it('should fill the pattern with the bucket', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        const file = await createImageFile('flag.png', 200, ['red', 'blue']);
+        await page.getByLabelText('Drop an image here').upload(file);
+        await page.getByRole('radio', { name: 'Fill a color' }).click();
+        await page.getByRole('button', { name: 'Drawing color' }).click();
+        await page.getByRole('button', { name: 'Use #0000FF' }).click();
+        await userEvent.keyboard('{Escape}');
+        await page.getByRole('button', { name: 'Diagonal up' }).click();
+
+        // The right side is blue: the red stitches stay the same.
+        const canvas = page.getByLabelText('Cross stitch pattern');
+        const { height, width } = canvas.element().getBoundingClientRect();
+        // Vitest modifies the positions, so they cannot be used twice.
+        const getBluePosition = () => ({ x: (width * 3) / 4, y: height / 2 });
+        const undo = page.getByRole('button', { name: 'Undo' });
+        await canvas.click({ position: getBluePosition() });
+        await expect.element(undo).toBeEnabled();
+        expect(page.getByText('3,600 stitches').elements()).toHaveLength(2);
+
+        // Shift fills everything.
+        await canvas.click({ modifiers: ['Shift'], position: getBluePosition() });
+        await expect.element(page.getByText('7,200 stitches')).toBeInTheDocument();
+        await expect.element(page.getByText('#FF0000')).not.toBeInTheDocument();
+        await undo.click();
+        await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
+
+        // The left side is red.
+        await canvas.click({ position: { x: width / 4, y: height / 2 } });
+        await expect.element(page.getByText('7,200 stitches')).toBeInTheDocument();
+    });
+
+    it('should not use the tool with the right button', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await page.getByRole('radio', { name: 'Erase' }).click();
+        const canvas = page.getByLabelText('Cross stitch pattern');
+        await canvas.click({ button: 'right' });
+        await expect.element(page.getByText('7,200 stitches')).toBeInTheDocument();
+        await canvas.click();
+        await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
+    });
+
+    it('should move the stitches that do not fit in the toolbar to a menu', async () => {
+        await page.viewport(1500, 900);
+        render(Page);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await page.getByRole('radio', { name: 'Draw' }).click();
+        await expect.element(page.getByRole('button', { name: 'Cross', exact: true })).toBeInTheDocument();
+        const corner = page.getByRole('button', { name: 'Bottom left corner' });
+        await expect.element(corner).not.toBeInTheDocument();
+
+        // Once selected, a stitch of the menu is shown in the toolbar.
+        await page.getByRole('button', { name: 'More stitches' }).click();
+        await corner.click();
+        await expect.element(corner).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('should use the keyboard shortcuts', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await page.getByLabelText('Cross stitch pattern').click();
+        await expect.element(page.getByRole('button', { name: 'Top edge' })).toBeInTheDocument();
+
+        await userEvent.keyboard('{Delete}');
+        await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
+        await userEvent.keyboard('{Control>}z{/Control}');
+        await expect.element(page.getByText('7,200 stitches')).toBeInTheDocument();
+        await userEvent.keyboard('{Control>}y{/Control}');
+        await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
     });
 
     it('should import a dropped image', async () => {

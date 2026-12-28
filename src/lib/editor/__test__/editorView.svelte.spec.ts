@@ -35,6 +35,23 @@ describe('EditorView', () => {
         expect(getStitch()).toEqual([expect.closeTo(x), expect.closeTo(y)]);
     });
 
+    it('should find the cell at a position', () => {
+        // The pattern is 500 × 400 pixels, at the center of the view.
+        expect(view.origin).toEqual({ x: 190, y: 40 });
+        expect(view.getCellAt(190, 40)).toBe(0);
+        expect(view.getCellAt(215, 59)).toBe(52);
+        expect(view.getCellAt(689, 439)).toBe(1999);
+        expect(view.getCellAt(189, 40)).toBeUndefined();
+        expect(view.getCellAt(190, 440)).toBeUndefined();
+    });
+
+    it('should find the closest cell from outside of the pattern', () => {
+        expect(view.getClosestCell(215, 59)).toBe(52);
+        expect(view.getClosestCell(0, 0)).toBe(0);
+        expect(view.getClosestCell(880, 45)).toBe(49);
+        expect(view.getClosestCell(880, 480)).toBe(1999);
+    });
+
     it('should limit the zoom', () => {
         for (let step = 0; step < 30; step += 1) {
             view.changeZoom(1);

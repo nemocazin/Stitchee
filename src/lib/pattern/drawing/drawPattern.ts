@@ -2,6 +2,7 @@ import type { PatternImages } from './createPatternImages';
 import { drawSquares, drawStitches } from './drawStitches';
 import type { Pattern } from '../pattern';
 import { getVisibleStitches, type PatternView, type VisibleStitches } from './patternView';
+import { drawSelectionOutline } from './selectionOutline';
 
 // The fabric keeps the same colors in dark mode, so that threads always look the same.
 const FABRIC_COLOR = '#fffdfb';
@@ -89,12 +90,14 @@ function drawGridLines(
  * @param pattern The pattern to draw.
  * @param images The images of this pattern.
  * @param view The view in which the pattern is drawn.
+ * @param selectionOutline The outline of the selected cells, one unit being the size of a cell.
  */
 export function drawPattern(
     canvas: HTMLCanvasElement,
     pattern: Pattern,
     images: PatternImages,
     view: PatternView,
+    selectionOutline: Path2D,
 ): void {
     const context = canvas.getContext('2d');
     const width = Math.round(view.width * view.pixelRatio);
@@ -137,4 +140,6 @@ export function drawPattern(
     context.lineWidth = FRAME_WIDTH;
     context.lineJoin = 'round';
     context.stroke();
+
+    drawSelectionOutline(context, selectionOutline, view);
 }
