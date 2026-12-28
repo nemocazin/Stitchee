@@ -387,15 +387,6 @@ export default defineConfig(
                     max: 5,
                 },
             ],
-            '@typescript-eslint/member-ordering': [
-                'warn',
-                {
-                    default: {
-                        optionalityOrder: 'required-first',
-                        order: 'natural-case-insensitive',
-                    },
-                },
-            ],
             '@typescript-eslint/method-signature-style': ['warn', 'property'],
             '@typescript-eslint/naming-convention': [
                 'warn',

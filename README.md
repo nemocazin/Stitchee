@@ -6,6 +6,25 @@
 
 - [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode)
 
+## Project Structure
+
+```
+electron/              Main process and preload script
+src/
+  routes/              Pages
+  styles/              Theme and global styles
+  lib/
+    image/             Loading of the imported images
+    pattern/           Creation and drawing of the patterns, without any UI
+    components/
+      sidebar/         Left column: import and settings
+      editor/          Center: toolbar and canvas
+      colors/          Right column: colors of the pattern
+      ui/              shadcn-svelte components, managed by its CLI
+```
+
+Components are named in `PascalCase` and other files in `camelCase`, with their tests in a `__test__` subfolder. The files of `ui/` keep the `kebab-case` of shadcn-svelte.
+
 ## Project Setup
 
 ### Install
