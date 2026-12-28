@@ -1,0 +1,141 @@
+import type { Point, ZoomDirection } from './editorTypes';
+import type { Pattern } from '$lib/pattern/pattern';
+
+/** Space kept around the pattern when it is fitted to the view, in pixels. */
+const MARGIN = 40;
+
+/** Part of the pattern that always stays in the view, in pixels. */
+const MIN_VISIBLE = 80;
+
+// Zoom levels, 1 being the whole pattern fitted to the view.
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 8;
+const ZOOM_STEP = 1.25;
+
+/** Whatever the size of the pattern, stitches can always be enlarged to this size, in pixels. */
+const MAX_CELL = 40;
+
+/** Number of cells of a pattern on each side. */
+type PatternSize = Pick<Pattern, 'columns' | 'rows'>;
+
+/**
+ * Keeps a value between two limits.
+ * @param value The value to limit.
+ * @param min The lowest value allowed.
+ * @param max The highest value allowed.
+ * @returns The limited value.
+ */
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Limits the position of the pattern, so that a part of it always stays in the view.
+ * @param value The position of the center of the pattern, on one axis.
+ * @param viewSize The size of the view on this axis, in pixels.
+ * @param patternSize The size of the pattern on this axis, in pixels.
+ * @returns The limited position.
+ */
+function clampOffset(value: number, viewSize: number, patternSize: number): number {
+    const limit = Math.max(0, (viewSize + patternSize) / 2 - MIN_VISIBLE);
+    return clamp(value, -limit, limit);
+}
+
+/**
+ * The zoom and the position of the pattern in the editor.
+ * @property canZoomIn True if the pattern can be enlarged.
+ * @property canZoomOut True if the pattern can be reduced.
+ * @property cell The size of a stitch, in pixels.
+ * @property height The height of the view, in pixels.
+ * @property offset The position of the center of the pattern.
+ * @property width The width of the view, in pixels.
+ * @property zoom The zoom level, 1 being the whole pattern fitted to the view.
+ */
+export class EditorView {
+    width = $state(0);
+    height = $state(0);
+
+    // Zoom and position asked by the user, before the limits are applied.
+    #requestedZoom = $state(1);
+    #requestedOffset = $state<Point>({ x: 0, y: 0 });
+
+    readonly #getPattern: () => PatternSize | undefined;
+    readonly #fitCell = $derived.by(() => this.#computeFitCell());
+    readonly #maxZoom = $derived(Math.max(MAX_ZOOM, MAX_CELL / this.#fitCell));
+
+    // The limits depend on the pattern and on the window, so they are applied here rather than when zooming or panning.
+    readonly zoom = $derived(clamp(this.#requestedZoom, MIN_ZOOM, this.#maxZoom));
+    readonly cell = $derived(this.#fitCell * this.zoom);
+    readonly offset = $derived.by(() => this.#computeOffset());
+
+    readonly canZoomIn = $derived(this.zoom < this.#maxZoom);
+    readonly canZoomOut = $derived(this.zoom > MIN_ZOOM);
+
+    /**
+     * Creates a view in which the whole pattern is visible.
+     * @param getPattern Gives the current pattern, or undefined if there is none.
+     */
+    constructor(getPattern: () => PatternSize | undefined) {
+        this.#getPattern = getPattern;
+    }
+
+    /**
+     * Zooms in or out by one step.
+     * @param direction The direction of the zoom.
+     * @param point The point that stays at the same place, which is the center of the view by default.
+     */
+    changeZoom(direction: ZoomDirection, point: Point = { x: 0, y: 0 }): void {
+        const { offset, zoom } = this;
+        const nextZoom = clamp(zoom * ZOOM_STEP ** direction, MIN_ZOOM, this.#maxZoom);
+        const ratio = nextZoom / zoom;
+
+        // Move the pattern away from the point as much as it is enlarged.
+        this.#requestedOffset = {
+            x: point.x - (point.x - offset.x) * ratio,
+            y: point.y - (point.y - offset.y) * ratio,
+        };
+        this.#requestedZoom = nextZoom;
+    }
+
+    /**
+     * Moves the pattern.
+     * @param deltaX The horizontal distance, in pixels.
+     * @param deltaY The vertical distance, in pixels.
+     */
+    pan(deltaX: number, deltaY: number): void {
+        const { x, y } = this.offset;
+        this.#requestedOffset = { x: x + deltaX, y: y + deltaY };
+    }
+
+    /** Shows the whole pattern at the center of the view. */
+    fit(): void {
+        this.#requestedZoom = 1;
+        this.#requestedOffset = { x: 0, y: 0 };
+    }
+
+    /**
+     * Computes the size of a stitch when the whole pattern fits in the view.
+     * @returns The size of a stitch, in pixels.
+     */
+    #computeFitCell(): number {
+        const pattern = this.#getPattern();
+        if (!pattern) {
+            return 1;
+        }
+        const availableWidth = Math.max(1, this.width - MARGIN * 2);
+        const availableHeight = Math.max(1, this.height - MARGIN * 2);
+        return Math.min(availableWidth / pattern.columns, availableHeight / pattern.rows);
+    }
+
+    /**
+     * Applies the limits to the position asked by the user.
+     * @returns The position of the center of the pattern.
+     */
+    #computeOffset(): Point {
+        const { columns, rows } = this.#getPattern() ?? { columns: 0, rows: 0 };
+        return {
+            x: clampOffset(this.#requestedOffset.x, this.width, columns * this.cell),
+            y: clampOffset(this.#requestedOffset.y, this.height, rows * this.cell),
+        };
+    }
+}

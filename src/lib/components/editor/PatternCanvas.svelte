@@ -1,41 +1,37 @@
 <script lang="ts">
-    import type { Point, ZoomDirection } from './editorTypes';
-    import { drawPattern } from '$lib/pattern/drawPattern';
+    import type { ZoomDirection } from './editorTypes';
+    import type { EditorView } from './editorView.svelte';
+    import { createPatternImages } from '$lib/pattern/drawing/createPatternImages';
+    import { drawPattern } from '$lib/pattern/drawing/drawPattern';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { DisplayMode, Pattern } from '$lib/pattern/pattern';
 
     /**
      * @property canPan True if dragging moves the pattern.
-     * @property cell The size of a stitch, in pixels.
      * @property displayMode How the pattern is displayed.
-     * @property height The height of the view, in pixels.
-     * @property offset The position of the center of the pattern.
-     * @property onPan Called with the distance to move the pattern by.
-     * @property onZoom Called with the point that must stay at the same place.
      * @property pattern The pattern to draw.
-     * @property width The width of the view, in pixels.
+     * @property view The zoom and the position of the pattern.
      */
     type Props = {
         canPan: boolean;
-        cell: number;
         displayMode: DisplayMode;
-        height: number;
-        offset: Point;
-        onPan: (deltaX: number, deltaY: number) => void;
-        onZoom: (direction: ZoomDirection, point: Point) => void;
         pattern: Pattern;
-        width: number;
+        view: EditorView;
     };
 
-    const { canPan, cell, displayMode, height, offset, onPan, onZoom, pattern, width }: Props = $props();
+    const { canPan, displayMode, pattern, view }: Props = $props();
 
     let canvas: HTMLCanvasElement;
     let pixelRatio = $state(1);
     let isPanning = $state(false);
 
+    // The images only depend on the pattern, so they are kept when it is moved or resized.
+    const images = $derived(createPatternImages(pattern));
+
     // Draw the pattern again each time it changes, or is moved or resized.
     $effect(() => {
-        drawPattern(canvas, pattern, {
+        const { cell, height, offset, width } = view;
+        drawPattern(canvas, pattern, images, {
             cell,
             displayMode,
             height,
@@ -64,7 +60,7 @@
      */
     function handlePointerMove(event: PointerEvent): void {
         if (isPanning) {
-            onPan(event.movementX, event.movementY);
+            view.pan(event.movementX, event.movementY);
         }
     }
 
@@ -89,7 +85,7 @@
         if (event.deltaY > 0) {
             direction = -1;
         }
-        onZoom(direction, { x: event.offsetX - width / 2, y: event.offsetY - height / 2 });
+        view.changeZoom(direction, { x: event.offsetX - view.width / 2, y: event.offsetY - view.height / 2 });
     }
 </script>
 

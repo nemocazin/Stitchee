@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { EditorView } from '../editorView.svelte';
+
+describe('EditorView', () => {
+    let view: EditorView;
+
+    beforeEach(() => {
+        // Without its margins, the view is 800 × 400 pixels: 10 pixels per stitch fit in its height.
+        view = new EditorView(() => ({ columns: 50, rows: 40 }));
+        view.width = 880;
+        view.height = 480;
+    });
+
+    it('should fit the whole pattern in the view', () => {
+        expect(view.cell).toBe(10);
+        expect(view.offset).toEqual({ x: 0, y: 0 });
+
+        view.changeZoom(1);
+        view.pan(30, 20);
+        view.fit();
+        expect(view.cell).toBe(10);
+        expect(view.offset).toEqual({ x: 0, y: 0 });
+    });
+
+    it('should keep the point under the pointer at the same place when zooming', () => {
+        const point = { x: 100, y: -50 };
+        view.pan(20, 10);
+
+        // Position of the point in the pattern, in stitches.
+        const getStitch = () => [(point.x - view.offset.x) / view.cell, (point.y - view.offset.y) / view.cell];
+        const [x = 0, y = 0] = getStitch();
+
+        view.changeZoom(1, point);
+        expect(view.cell).toBe(12.5);
+        expect(getStitch()).toEqual([expect.closeTo(x), expect.closeTo(y)]);
+    });
+
+    it('should limit the zoom', () => {
+        for (let step = 0; step < 30; step += 1) {
+            view.changeZoom(1);
+        }
+        expect(view).toMatchObject({ canZoomIn: false, canZoomOut: true, zoom: 8 });
+
+        for (let step = 0; step < 30; step += 1) {
+            view.changeZoom(-1);
+        }
+        expect(view).toMatchObject({ canZoomIn: true, canZoomOut: false, zoom: 0.25 });
+    });
+
+    it('should always keep a part of the pattern in the view', () => {
+        view.pan(10_000, -10_000);
+
+        // The pattern is 500 × 400 pixels, and 80 of them stay visible.
+        expect(view.offset).toEqual({ x: 610, y: -360 });
+    });
+});

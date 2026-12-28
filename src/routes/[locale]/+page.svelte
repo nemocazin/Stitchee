@@ -2,7 +2,7 @@
     import AppSidebar from '$lib/components/sidebar/AppSidebar.svelte';
     import ColorPanel from '$lib/components/colors/ColorPanel.svelte';
     import PatternEditor from '$lib/components/editor/PatternEditor.svelte';
-    import { createPattern, getDefaultResolution } from '$lib/pattern/createPattern';
+    import { createPattern, getDefaultResolution } from '$lib/pattern/creation/createPattern';
     import type { DisplayMode, PatternShape } from '$lib/pattern/pattern';
 
     // Settings chosen in the sidebar.
