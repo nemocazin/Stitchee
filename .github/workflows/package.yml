@@ -1,0 +1,93 @@
+name: Package
+
+# Reusable workflow: builds the installers of every supported platform and launches each packaged app.
+on:
+    workflow_call:
+        inputs:
+            version:
+                description: Version of the app (defaults to the one in package.json)
+                type: string
+                default: ''
+
+permissions:
+    contents: read
+
+jobs:
+    package:
+        name: ${{ matrix.name }}
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: Windows x64
+                      platform: win32
+                      arch: x64
+                      runner: windows-2025
+                      script: make:windows
+                    - name: Windows ia32
+                      platform: win32
+                      arch: ia32
+                      runner: windows-2025
+                      script: make:windows:ia32
+                    - name: Linux x64
+                      platform: linux
+                      arch: x64
+                      runner: ubuntu-24.04
+                      script: make:linux
+                    # ARM64 runners can execute 32-bit ARM containers without emulation.
+                    - name: Linux armv7l
+                      platform: linux
+                      arch: armv7l
+                      runner: ubuntu-24.04-arm
+                      script: make:linux:armv7l
+
+        defaults:
+            run:
+                shell: bash
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Setup environment
+              uses: ./.github/actions/setup-environment
+
+            - name: Set Node version
+              uses: actions/setup-node@v7
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Install Linux packaging tools
+              if: matrix.platform == 'linux'
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y dpkg fakeroot rpm xvfb
+
+            - name: Set app version
+              if: inputs.version != ''
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+
+            - name: Install project dependencies
+              run: npm ci
+
+            - name: Prepare SvelteKit
+              run: npm run sveltekit:prepare
+
+            - name: Build
+              run: npm run ${{ matrix.script }}
+
+            - name: Upload installers
+              uses: actions/upload-artifact@v7
+              with:
+                  name: app-${{ matrix.platform }}-${{ matrix.arch }}
+                  path: |
+                      out/make/**/*.exe
+                      out/make/**/*.deb
+                      out/make/**/*.rpm
+                  if-no-files-found: error
+                  retention-days: 1

@@ -1,0 +1,22 @@
+name: Install Wine32
+description: Install Wine and Mono for Windows builds
+
+runs:
+    using: composite
+    steps:
+        - name: Install Wine32
+          shell: bash
+          run: |
+              sudo dpkg --add-architecture i386
+              sudo apt update
+              sudo apt install -y wine32 wine64 mono-complete
+
+              # Electron Forge workaround
+              sudo ln -sf wine /usr/bin/wine64
+
+              echo "Wine and Mono versions:"
+              wine --version
+              mono --version
+              which wine
+              which wine64
+              which mono

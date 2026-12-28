@@ -1,0 +1,11 @@
+name: Install Task
+description: Install Taskfile
+
+runs:
+    using: composite
+    steps:
+        - name: Install Task
+          shell: bash
+          run: |
+              # Install Task (https://taskfile.dev)
+              sh -c "$(wget --quiet --output-document=- https://raw.githubusercontent.com/go-task/task/main/install-task.sh)" -- -d -b "$BIN_FOLDER_PATH"

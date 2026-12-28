@@ -1,0 +1,12 @@
+name: Set NPM Version
+description: Install the requested NPM version
+
+runs:
+    using: composite
+    steps:
+        - name: Set NPM version
+          shell: bash
+          run: |
+              # Set NPM version
+              sudo npm install -g "npm@$NPM_VERSION"
+              npm --version

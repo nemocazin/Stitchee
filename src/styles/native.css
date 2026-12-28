@@ -1,0 +1,21 @@
+/**
+ * This file is used to make the app feel more like native apps.
+ * It disables some browser features that are not present in native apps.
+ * Additionnaly, you can set draggable={false} to link elements in the app.
+ */
+
+* {
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+img,
+svg,
+video {
+    pointer-events: none;
+}
+
+button,
+a {
+    cursor: default;
+}

@@ -1,0 +1,16 @@
+name: Build
+
+on:
+    push:
+        branches:
+            - main
+            - develop
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    package:
+        name: Build
+        uses: ./.github/workflows/package.yml

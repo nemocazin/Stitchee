@@ -1,0 +1,50 @@
+{
+    "extends": "./.svelte-kit/tsconfig.json",
+    "references": [
+        {
+            "path": "./tsconfig.electron.json"
+        }
+    ],
+    "include": ["e2e/**/*.ts", "src/**/*.ts", "src/**/*.svelte", "electron/**/*.ts"],
+    "compilerOptions": {
+        "rewriteRelativeImportExtensions": true,
+        "esModuleInterop": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "sourceMap": true,
+        "moduleResolution": "bundler",
+        /* Type Checking */
+        "allowUnreachableCode": null, // -> Use ESLint instead
+        "allowUnusedLabels": false,
+        "alwaysStrict": true,
+        "exactOptionalPropertyTypes": true,
+        "noFallthroughCasesInSwitch": false, // -> Use ESLint instead
+        "noImplicitAny": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noImplicitThis": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noUncheckedIndexedAccess": true,
+        "noUnusedLocals": false, // -> Use ESLint instead
+        "noUnusedParameters": false, // -> Use ESLint instead
+        "strict": true,
+        "strictBindCallApply": true,
+        "strictBuiltinIteratorReturn": true,
+        "strictFunctionTypes": true,
+        "strictNullChecks": true,
+        "strictPropertyInitialization": true,
+        "useUnknownInCatchVariables": true,
+        /* JavaScript Support */
+        "allowJs": true,
+        "checkJs": true,
+        /* Editor Support */
+        "erasableSyntaxOnly": true,
+        /* Interop Constraints */
+        "forceConsistentCasingInFileNames": true
+    }
+    // Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias
+    // except $lib which is handled by https://svelte.dev/docs/kit/configuration#files
+    //
+    // To make changes to top-level options such as include and exclude, we recommend extending
+    // the generated config; see https://svelte.dev/docs/kit/configuration#typescript
+}

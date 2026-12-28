@@ -1,0 +1,59 @@
+name: Release
+
+on:
+    push:
+        tags:
+            - '*'
+
+permissions:
+    contents: read
+
+jobs:
+    package:
+        name: Build
+        uses: ./.github/workflows/package.yml
+        with:
+            version: ${{ github.ref_name }}
+
+    release:
+        name: Create GitHub release
+        needs: package
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+            pull-requests: read
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: Download installers
+              uses: actions/download-artifact@v8
+              with:
+                  pattern: app-*
+                  path: installers
+
+            - name: Generate changelog
+              id: changelog
+              uses: mikepenz/release-changelog-builder-action@v6
+              with:
+                  toTag: ${{ github.ref_name }}
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Create GitHub release
+              uses: softprops/action-gh-release@v3
+              with:
+                  tag_name: ${{ github.ref_name }}
+                  name: Release ${{ github.ref_name }}
+                  body: ${{ steps.changelog.outputs.changelog }}
+                  # One pattern per installer, so that the release fails if any of them is missing.
+                  fail_on_unmatched_files: true
+                  files: |
+                      installers/app-win32-x64/**/*.exe
+                      installers/app-win32-ia32/**/*.exe
+                      installers/app-linux-x64/**/*.deb
+                      installers/app-linux-x64/**/*.rpm
+                      installers/app-linux-armv7l/**/*.deb

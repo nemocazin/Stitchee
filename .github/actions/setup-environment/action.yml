@@ -1,0 +1,14 @@
+name: Setup Environment
+description: Setup common CI environment variables
+
+runs:
+    using: composite
+    steps:
+        - name: Export environment variables
+          shell: bash
+          run: |
+              echo "PRODUCTION_BRANCH=main" >> "$GITHUB_ENV"
+              echo "DEVELOPMENT_BRANCH=develop" >> "$GITHUB_ENV"
+              echo "BIN_FOLDER_PATH=/usr/local/bin" >> "$GITHUB_ENV"
+              echo "NODE_VERSION=25.6.1" >> "$GITHUB_ENV"
+              echo "NPM_VERSION=11.9.0" >> "$GITHUB_ENV"

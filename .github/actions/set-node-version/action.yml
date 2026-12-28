@@ -1,0 +1,27 @@
+name: Set Node Version
+description: Install and activate the requested Node.js version using NVM
+
+runs:
+    using: composite
+    steps:
+        - name: Install dependencies
+          shell: bash
+          run: sudo apt-get install -y wget libatomic1
+
+        - name: Install NVM
+          shell: bash
+          run: |
+              # Install NVM (Node Version Manager)
+              wget -qO- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.3/install.sh | bash
+
+        - name: Set Node version
+          shell: bash
+          run: |
+              export NVM_DIR="$HOME/.nvm"
+              [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+              [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+              nvm install "$NODE_VERSION"
+              nvm use "$NODE_VERSION"
+
+              node --version

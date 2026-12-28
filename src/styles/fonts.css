@@ -1,0 +1,9 @@
+/**
+ * This file is used to declare font faces used in the app.
+ * 
+ * Example:
+ * @font-face {
+ *   font-family: 'Font family name';
+ *   src: url('/fonts/my-font.woff2'); => "/fonts" is located in the public directory
+ * }
+ */

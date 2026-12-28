@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Pale pink theme: every neutral is slightly tinted with the hue of the primary color. */
+:root {
+    --radius: 0.75rem;
+    --background: oklch(0.965 0.016 5);
+    --foreground: oklch(0.29 0.045 5);
+    --card: oklch(0.993 0.004 5);
+    --card-foreground: oklch(0.29 0.045 5);
+    --popover: oklch(0.993 0.004 5);
+    --popover-foreground: oklch(0.29 0.045 5);
+    --primary: oklch(0.875 0.06 5);
+    --primary-foreground: oklch(0.31 0.08 5);
+    --secondary: oklch(0.94 0.028 5);
+    --secondary-foreground: oklch(0.33 0.06 5);
+    --muted: oklch(0.94 0.024 5);
+    --muted-foreground: oklch(0.5 0.045 5);
+    --accent: oklch(0.92 0.04 5);
+    --accent-foreground: oklch(0.33 0.06 5);
+    --destructive: oklch(0.56 0.21 27);
+    --border: oklch(0.905 0.028 5);
+    --input: oklch(0.86 0.04 5);
+    --ring: oklch(0.72 0.12 5);
+}
+
+.dark {
+    --background: oklch(0.18 0.014 355);
+    --foreground: oklch(0.94 0.014 5);
+    --card: oklch(0.222 0.018 355);
+    --card-foreground: oklch(0.94 0.014 5);
+    --popover: oklch(0.26 0.02 355);
+    --popover-foreground: oklch(0.94 0.014 5);
+    --primary: oklch(0.875 0.06 5);
+    --primary-foreground: oklch(0.27 0.07 5);
+    --secondary: oklch(0.29 0.025 355);
+    --secondary-foreground: oklch(0.94 0.014 5);
+    --muted: oklch(0.29 0.025 355);
+    --muted-foreground: oklch(0.73 0.03 5);
+    --accent: oklch(0.33 0.035 355);
+    --accent-foreground: oklch(0.94 0.014 5);
+    --destructive: oklch(0.7 0.18 22);
+    --border: oklch(0.31 0.025 355);
+    --input: oklch(0.38 0.03 355);
+    --ring: oklch(0.72 0.12 5);
+}
+
+@theme inline {
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply overflow-hidden bg-background text-foreground;
+    }
+}

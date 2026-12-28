@@ -1,0 +1,180 @@
+name: Tests
+
+on:
+    push:
+        branches:
+            - main
+            - develop
+    pull_request:
+
+jobs:
+    unitary-tests-report:
+        name: Unit tests
+        runs-on: ubuntu-24.04
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup environment
+              uses: ./.github/actions/setup-environment
+
+            - name: Install packages
+              shell: bash
+              run: |
+                  sudo apt update
+                  sudo apt install -y nodejs curl wget
+
+            - name: Set Node version
+              uses: ./.github/actions/set-node-version
+
+            - name: Set NPM version
+              uses: ./.github/actions/set-npm-version
+
+            - name: Install Task
+              uses: ./.github/actions/install-task
+
+            - name: Install project dependencies
+              run: task install-ci
+
+            - name: Prepare SvelteKit
+              run: npm run sveltekit:prepare
+
+            - name: Install Playwright browsers
+              run: npx playwright install --with-deps chromium
+
+            - name: Run unit tests and generate a report
+              run: |
+                  npx vitest run \
+                    --reporter=default \
+                    --reporter=junit \
+                    --outputFile.junit=junit.xml
+
+            - name: Publish JUnit report
+              if: always()
+              uses: dorny/test-reporter@v2
+              with:
+                  name: Unit tests
+                  path: junit.xml
+                  reporter: java-junit
+
+    code-quality:
+        name: Code quality
+        runs-on: ubuntu-24.04
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup environment
+              uses: ./.github/actions/setup-environment
+
+            - name: Install packages
+              shell: bash
+              run: |
+                  sudo apt update
+                  sudo apt install -y nodejs curl wget
+
+            - name: Set Node version
+              uses: ./.github/actions/set-node-version
+
+            - name: Set NPM version
+              uses: ./.github/actions/set-npm-version
+
+            - name: Install Task
+              uses: ./.github/actions/install-task
+
+            - name: Install project dependencies
+              run: task install-ci
+
+            - name: Run eslint and generate code quality report
+              shell: bash
+              run: |
+                  export ESLINT_CODE_QUALITY_REPORT=code-quality-report.json
+                  npm install --save-dev eslint-formatter-gitlab@5.1.0
+                  npx eslint . --format=gitlab || true
+                  ls -la $ESLINT_CODE_QUALITY_REPORT || echo "Report file not found"
+                  if [ -f $ESLINT_CODE_QUALITY_REPORT ]; then echo "Report found"; else echo "[]" > $ESLINT_CODE_QUALITY_REPORT; fi
+
+            - name: Upload code quality report
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: code-quality-report
+                  path: code-quality-report.json
+
+    code-coverage:
+        name: Code coverage
+        runs-on: ubuntu-24.04
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup environment
+              uses: ./.github/actions/setup-environment
+
+            - name: Install packages
+              shell: bash
+              run: |
+                  sudo apt update
+                  sudo apt install -y nodejs curl wget
+
+            - name: Set Node version
+              uses: ./.github/actions/set-node-version
+
+            - name: Set NPM version
+              uses: ./.github/actions/set-npm-version
+
+            - name: Install Task
+              uses: ./.github/actions/install-task
+
+            - name: Install project dependencies
+              run: task install-ci
+
+            - name: Install Playwright browsers
+              run: npx playwright install --with-deps chromium
+
+            - name: Generate Cobertura report
+              run: |
+                  npx vitest --no-watch --coverage --reporter=default --reporter=junit
+
+            - name: Upload coverage reports to Codecov
+              uses: codecov/codecov-action@v5
+              with:
+                  token: ${{ secrets.CODECOV_TOKEN }}
+
+    code-format:
+        name: Code formatting
+        runs-on: ubuntu-24.04
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup environment
+              uses: ./.github/actions/setup-environment
+
+            - name: Install packages
+              shell: bash
+              run: |
+                  sudo apt update
+                  sudo apt install -y nodejs curl wget
+
+            - name: Set Node version
+              uses: ./.github/actions/set-node-version
+
+            - name: Set NPM version
+              uses: ./.github/actions/set-npm-version
+
+            - name: Install Task
+              uses: ./.github/actions/install-task
+
+            - name: Install project dependencies
+              run: task install-ci
+
+            - name: Install Prettier
+              run: npm install --save-dev prettier
+
+            - name: Verify code formatting
+              run: npx prettier --check .

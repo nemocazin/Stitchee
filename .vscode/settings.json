@@ -1,0 +1,31 @@
+{
+    "files.associations": {
+        "*.css": "tailwindcss"
+    },
+    "[typescript]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[javascript]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[json]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[svelte]": {
+        "editor.defaultFormatter": "svelte.svelte-vscode"
+    },
+    "svelte.enable-ts-plugin": true,
+    "eslint.useFlatConfig": true,
+    "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact", "svelte"],
+    "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit"
+    },
+    "files.eol": "\n",
+    "yaml.customTags": ["!reference sequence"],
+    "files.readonlyInclude": {
+        "**/generated/**/*": true,
+        "**/node_modules/**/*": true,
+        "**/.svelte-kit/**/*": true,
+        "**/.vite/**/*": true
+    }
+}

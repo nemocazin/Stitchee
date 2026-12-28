@@ -1,0 +1,78 @@
+# https://taskfile.dev
+
+version: '3'
+
+vars:
+    APP_NAME:
+        sh: node -p "require('./package.json').name"
+    APP_VERSION:
+        sh: node -p "require('./package.json').version"
+
+    SETUP_PATH_DIST: ./dist
+    SETUP_FILE_NAME: '{{.APP_NAME}}-{{.APP_VERSION}}-setup.exe'
+
+tasks:
+    default:
+        cmds:
+            - task -l
+        silent: true
+
+    install:
+        desc: Install project dependencies.
+        silent: true
+        preconditions:
+            - sh: command -v npm &> /dev/null
+              msg: "'npm' must be installed"
+        cmds:
+            - npm install
+
+    install-ci:
+        desc: Install project dependencies.
+        silent: true
+        preconditions:
+            - sh: command -v npm &> /dev/null
+              msg: "'npm' must be installed"
+        cmds:
+            - npm ci
+
+    build-windows:
+        desc: Build app for Windows.
+        deps: ['install-ci']
+        silent: true
+        preconditions:
+            - sh: command -v npm &> /dev/null
+              msg: "'npm' must be installed"
+        cmds:
+            - npm run sveltekit:prepare
+            - npm run make:windows
+
+    build-linux:
+        desc: Build app for Linux.
+        deps: ['install-ci']
+        silent: true
+        preconditions:
+            - sh: command -v npm &> /dev/null
+              msg: "'npm' must be installed"
+        cmds:
+            - npm run sveltekit:prepare
+            - npm run make:linux
+
+    test:
+        desc: Run unit tests.
+        deps: ['install-ci']
+        silent: true
+        preconditions:
+            - sh: command -v npm &> /dev/null
+              msg: "'npm' must be installed"
+        cmds:
+            - npm run test
+
+    coverage:
+        desc: Run unit tests with coverage.
+        deps: ['install-ci']
+        silent: true
+        preconditions:
+            - sh: command -v npm &> /dev/null
+              msg: "'npm' must be installed"
+        cmds:
+            - npm run test:coverage

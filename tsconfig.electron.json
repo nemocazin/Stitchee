@@ -1,0 +1,11 @@
+{
+    "extends": "./tsconfig.json",
+    "include": ["electron/**/*.ts", "forge.env.d.ts", "vite.main.config.ts", "vite.preload.config.ts"],
+    "exclude": ["node_modules", ".svelte-kit", "build", "dist", "out"],
+    "compilerOptions": {
+        "composite": true,
+        "noEmit": false,
+        "emitDeclarationOnly": true,
+        "types": ["node"]
+    }
+}
