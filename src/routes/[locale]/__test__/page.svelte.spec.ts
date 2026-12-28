@@ -65,6 +65,17 @@ describe('/+page.svelte', () => {
         await expect.element(page.getByText('200 × 100 stitches')).toBeInTheDocument();
     });
 
+    it('should keep the display mode when another image is imported', async () => {
+        render(Page);
+        const pixels = page.getByRole('radio', { name: 'Pixels' });
+        await expect.element(page.getByRole('radio', { name: 'Stitches' })).toBeChecked();
+
+        await pixels.click();
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await expect.element(page.getByText('120 × 60 stitches')).toBeInTheDocument();
+        await expect.element(pixels).toBeChecked();
+    });
+
     it('should limit the number of colors', async () => {
         render(Page);
         const file = await createImageFile('flag.png', 60, ['red', 'orange', 'blue', 'green', 'black', 'white']);

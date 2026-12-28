@@ -3,13 +3,16 @@
     import ColorPanel from '$lib/components/colors/ColorPanel.svelte';
     import PatternEditor from '$lib/components/editor/PatternEditor.svelte';
     import { createPattern, getDefaultResolution } from '$lib/pattern/createPattern';
-    import type { PatternShape } from '$lib/pattern/pattern';
+    import type { DisplayMode, PatternShape } from '$lib/pattern/pattern';
 
     // Settings chosen in the sidebar.
     let image = $state.raw<ImageBitmap>();
     let resolution = $state(100);
     let maxColors = $state(20);
     let shape = $state<PatternShape>('square');
+
+    // Kept here so that it does not change with the image.
+    let displayMode = $state<DisplayMode>('stitches');
 
     // The pattern is created again each time a setting changes.
     const result = $derived(image && createPattern(image, resolution, shape, maxColors));
@@ -46,6 +49,14 @@
     }
 
     /**
+     * Changes how the pattern is displayed.
+     * @param newDisplayMode The display mode.
+     */
+    function handleDisplayModeChange(newDisplayMode: DisplayMode): void {
+        displayMode = newDisplayMode;
+    }
+
+    /**
      * Replaces the current image.
      * @param newImage The imported image.
      */
@@ -73,7 +84,7 @@
     />
     <!-- A new image starts with a new view. -->
     {#key image}
-        <PatternEditor {error} {pattern} />
+        <PatternEditor {displayMode} {error} {pattern} onDisplayModeChange={handleDisplayModeChange} />
     {/key}
     <ColorPanel {pattern} />
 </div>

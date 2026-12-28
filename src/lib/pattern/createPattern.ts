@@ -1,5 +1,7 @@
 import { err, ok, Result } from 'neverthrow';
-import type { Pattern, PatternShape } from './pattern';
+import { createStitchLayers } from './createStitchLayers';
+import { detectPartialStitches } from './detectPartialStitches';
+import type { PartialStitch, Pattern, PatternShape } from './pattern';
 import { reduceColors } from './reduceColors';
 
 /** Longest side, in stitches, of the pattern shown right after an import. */
@@ -10,6 +12,9 @@ const MIN_CIRCLE_SIZE = 3;
 
 /** Opacity from which a pixel becomes a stitch, from 0 to 255. */
 const MIN_ALPHA = 128;
+
+/** Largest number of pixels of the image, on each side of a cell, used to choose its stitch. */
+const MAX_DETAIL = 8;
 
 /** Reason why a pattern cannot be created: the browser does not have enough memory for its size. */
 export type PatternError = 'outOfMemory';
@@ -99,6 +104,44 @@ function resizeImage(
 }
 
 /**
+ * Reads all the pixels of a canvas.
+ * @param context The context of the canvas.
+ * @returns The pixels, or an error if there are too many of them.
+ */
+function readPixels(context: OffscreenCanvasRenderingContext2D): Result<ImageData, PatternError> {
+    const { height, width } = context.canvas;
+    return Result.fromThrowable(
+        () => context.getImageData(0, 0, width, height),
+        (): PatternError => 'outOfMemory',
+    )();
+}
+
+/**
+ * Finds the cells of a pattern that are not made with a cross.
+ * @param image The image to convert.
+ * @param area The part of the image to convert.
+ * @param pixels The colors of the pattern, with one pixel per cell. They are adjusted to the chosen stitches.
+ * @returns The stitch of each of these cells, by position of the cell, or an error if the image is too large.
+ */
+function findPartialStitches(
+    image: ImageBitmap,
+    area: ImageArea,
+    pixels: ImageData,
+): Result<Map<number, PartialStitch>, PatternError> {
+    const { height: rows, width: columns } = pixels;
+    const detail = Math.min(MAX_DETAIL, Math.floor(area.width / columns), Math.floor(area.height / rows));
+
+    // Near 100%, a cell is a single pixel of the image: it has no shape, so it is always a cross.
+    if (detail < 2) {
+        return ok(new Map());
+    }
+
+    return resizeImage(image, area, columns * detail, rows * detail)
+        .andThen(readPixels)
+        .map(detailedImage => detectPartialStitches(detailedImage, detail, pixels));
+}
+
+/**
  * Checks if a whole stitch, including its corners, is inside of the circle that fits in the pattern.
  * @param column The column of the stitch.
  * @param row The row of the stitch.
@@ -121,7 +164,7 @@ function isInsideCircle(column: number, row: number, size: number): boolean {
  * @param pixels The pixels of the pattern, which are modified.
  * @param shape The shape of the pattern.
  */
-function removePartialStitches({ data, height, width }: ImageData, shape: PatternShape): void {
+function removeHiddenStitches({ data, height, width }: ImageData, shape: PatternShape): void {
     for (let row = 0; row < height; row += 1) {
         for (let column = 0; column < width; column += 1) {
             const alphaIndex = (row * width + column) * 4 + 3;
@@ -157,18 +200,18 @@ export function createPattern(
     const columns = Math.max(minSize, Math.round((area.width * resolution) / 100));
     const rows = Math.max(minSize, Math.round((area.height * resolution) / 100));
 
-    return resizeImage(image, area, columns, rows).andThen(context => {
-        const readPixels = Result.fromThrowable(
-            () => context.getImageData(0, 0, columns, rows),
-            (): PatternError => 'outOfMemory',
-        );
+    return resizeImage(image, area, columns, rows).andThen(context =>
+        readPixels(context).andThen(pixels =>
+            findPartialStitches(image, area, pixels).map(partialStitches => {
+                // Finish the colors, then write them back on the canvas.
+                removeHiddenStitches(pixels, shape);
+                const colors = reduceColors(pixels.data, maxColors);
+                context.putImageData(pixels, 0, 0);
 
-        // Turn the pixels into stitches, then write them back on the canvas.
-        return readPixels().map(pixels => {
-            removePartialStitches(pixels, shape);
-            const colors = reduceColors(pixels.data, maxColors);
-            context.putImageData(pixels, 0, 0);
-            return { canvas: context.canvas, colors, columns, rows, shape };
-        });
-    });
+                const { canvas } = context;
+                const layers = createStitchLayers(canvas, pixels, partialStitches);
+                return { canvas, colors, columns, layers, rows, shape };
+            }),
+        ),
+    );
 }

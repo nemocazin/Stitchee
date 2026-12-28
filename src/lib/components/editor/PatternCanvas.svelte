@@ -2,11 +2,12 @@
     import type { Point, ZoomDirection } from './editorTypes';
     import { drawPattern } from '$lib/pattern/drawPattern';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import type { Pattern } from '$lib/pattern/pattern';
+    import type { DisplayMode, Pattern } from '$lib/pattern/pattern';
 
     /**
      * @property canPan True if dragging moves the pattern.
      * @property cell The size of a stitch, in pixels.
+     * @property displayMode How the pattern is displayed.
      * @property height The height of the view, in pixels.
      * @property offset The position of the center of the pattern.
      * @property onPan Called with the distance to move the pattern by.
@@ -17,6 +18,7 @@
     type Props = {
         canPan: boolean;
         cell: number;
+        displayMode: DisplayMode;
         height: number;
         offset: Point;
         onPan: (deltaX: number, deltaY: number) => void;
@@ -25,7 +27,7 @@
         width: number;
     };
 
-    const { canPan, cell, height, offset, onPan, onZoom, pattern, width }: Props = $props();
+    const { canPan, cell, displayMode, height, offset, onPan, onZoom, pattern, width }: Props = $props();
 
     let canvas: HTMLCanvasElement;
     let pixelRatio = $state(1);
@@ -35,6 +37,7 @@
     $effect(() => {
         drawPattern(canvas, pattern, {
             cell,
+            displayMode,
             height,
             pixelRatio,
             width,
