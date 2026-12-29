@@ -155,6 +155,42 @@ describe('Editor', () => {
         expect(project.selection.cells).toEqual([]);
     });
 
+    it('should measure the distance between two clicked cells', () => {
+        editor.selectTool('ruler');
+        drag(createPointer(2, 1));
+        editor.move(createPointer(5, 1));
+        expect(editor.tool.measure).toMatchObject({ end: { column: 5, row: 1 }, start: { column: 2, row: 1 } });
+        drag(createPointer(7, 4));
+        editor.move(createPointer(0, 0));
+        expect(editor.tool.measure).toMatchObject({ end: { column: 7, row: 4 }, start: { column: 2, row: 1 } });
+
+        // Another click starts again.
+        drag(createPointer(3, 3));
+        expect(editor.tool.measure).toMatchObject({ end: { column: 3, row: 3 }, start: { column: 3, row: 3 } });
+        editor.clear();
+        expect(editor.tool.measure).toBeUndefined();
+        expect(project.history.canUndo).toBe(false);
+    });
+
+    it('should measure the distance between two cells joined by dragging', () => {
+        editor.selectTool('ruler');
+        drag(createPointer(2, 1), createPointer(40, 4));
+        editor.move(createPointer(0, 0));
+        expect(editor.tool.measure).toMatchObject({ end: { column: 19, row: 4 }, start: { column: 2, row: 1 } });
+    });
+
+    it('should remove the measure when the size of the pattern changes, or with another tool', () => {
+        editor.selectTool('ruler');
+        drag(createPointer(2, 1), createPointer(5, 4));
+        project.changeSettings({ resolution: 50 });
+        expect(editor.tool.measure).toBeUndefined();
+
+        project.changeSettings({ resolution: 100 });
+        editor.selectTool('move');
+        editor.selectTool('ruler');
+        expect(editor.tool.measure).toBeUndefined();
+    });
+
     it('should only highlight a color for the tools that use it', () => {
         project.pencil.pickColor('#FF0000');
         const colors = editor.tools.map(({ name }) => {
@@ -167,6 +203,7 @@ describe('Editor', () => {
             fill: '#FF0000',
             move: undefined,
             pick: '#FF0000',
+            ruler: undefined,
             select: undefined,
         });
     });

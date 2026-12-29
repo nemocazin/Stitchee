@@ -100,8 +100,8 @@ export class SelectTool implements EditorTool {
         this.#marquee = undefined;
     }
 
-    /** Unselects everything, since the selection is only used by this tool. */
-    onLeave(): void {
+    /** Unselects everything. */
+    onClear(): void {
         this.#project.selection.clear();
     }
 }

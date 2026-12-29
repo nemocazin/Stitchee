@@ -324,6 +324,26 @@ describe('/+page.svelte', () => {
         await expect.element(page.getByText('1 stitch', { exact: true })).not.toBeInTheDocument();
     });
 
+    it('should show the distance between two cells', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByRole('radio', { name: 'Measure a distance' }).click();
+        const canvas = page.getByLabelText('Cross stitch pattern');
+        const { height, width } = canvas.element().getBoundingClientRect();
+        const cell = (height - 80) / 50;
+        const getPosition = (column: number, row: number) => ({
+            x: width / 2 + (column + 0.5) * cell,
+            y: height / 2 + (row + 0.5) * cell,
+        });
+
+        await canvas.click({ position: getPosition(-4, 0) });
+        await canvas.click({ position: getPosition(3, 5) });
+        await expect.element(page.getByLabelText('Horizontal distance: 7')).toBeInTheDocument();
+        await expect.element(page.getByLabelText('Vertical distance: 5')).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await expect.element(page.getByLabelText('Horizontal distance')).not.toBeInTheDocument();
+    });
+
     it('should pick a color, then erase', async () => {
         await page.viewport(1920, 1080);
         render(Page);

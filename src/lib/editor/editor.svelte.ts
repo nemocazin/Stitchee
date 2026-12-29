@@ -5,6 +5,7 @@ import { EraseTool } from './tools/eraseTool';
 import { FillTool } from './tools/fillTool';
 import { MoveTool } from './tools/moveTool.svelte';
 import { PickTool } from './tools/pickTool';
+import { RulerTool } from './tools/rulerTool.svelte';
 import { SelectTool } from './tools/selectTool.svelte';
 import type { PatternProject } from '$lib/project/patternProject.svelte';
 
@@ -46,6 +47,7 @@ export class Editor {
             new FillTool(project, this.view),
             new EraseTool(project, this.view),
             new PickTool(project, this.view),
+            new RulerTool(project, this.view),
         ];
     }
 
@@ -54,8 +56,13 @@ export class Editor {
      * @param name The name of the tool.
      */
     selectTool(name: ToolName): void {
-        this.tool.onLeave?.();
+        this.clear();
         this.#toolName = name;
+    }
+
+    /** Removes what the selected tool shows, such as the selection. */
+    clear(): void {
+        this.tool.onClear?.();
     }
 
     /**
@@ -73,11 +80,15 @@ export class Editor {
     }
 
     /**
-     * Continues to use the tool, if the pointer is pressed.
+     * Tells the tool that the pointer has moved, whether it is pressed or not.
      * @param pointer The state of the pointer.
      */
     move(pointer: ToolPointer): void {
-        this.#pressedTool?.onMove?.(pointer);
+        if (this.#pressedTool) {
+            this.#pressedTool.onMove?.(pointer);
+        } else {
+            this.tool.onHover?.(pointer);
+        }
     }
 
     /** Stops using the tool. */
