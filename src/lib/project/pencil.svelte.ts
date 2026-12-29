@@ -1,4 +1,5 @@
 import { getDefaultColor } from '$lib/pattern/editing/getDefaultColor';
+import { groupColors } from '$lib/pattern/editing/groupColors';
 import type { PatternColor, Stitch } from '$lib/pattern/pattern';
 
 /**
@@ -11,10 +12,14 @@ export class Pencil {
 
     #pickedColor = $state<string>();
 
+    // The last changes of a color, and whether the pencil had this color before them.
+    #followedGroup: symbol | undefined;
+    #isFollowing = false;
+
     readonly #getPalette: () => PatternColor[];
 
     // Until the user picks a color, the pencil follows the colors of the pattern.
-    readonly color = $derived.by(() => this.#pickedColor ?? getDefaultColor(this.#getPalette()));
+    readonly color = $derived.by(() => this.#pickedColor ?? getDefaultColor(groupColors(this.#getPalette())));
 
     /**
      * Creates the pencil.
@@ -34,11 +39,18 @@ export class Pencil {
 
     /**
      * Keeps the pencil on the same color when this color is changed in the pattern.
+     * @details A picker can go through the color of the pencil while it changes another one.
+     * So only the color before all the changes of the group matters.
      * @param oldHex The color before the change, as #RRGGBB.
      * @param newHex The color after the change, as #RRGGBB.
+     * @param group Identifies the changes that are undone together, if any.
      */
-    followColor(oldHex: string, newHex: string): void {
-        if (this.#pickedColor === oldHex) {
+    followColor(oldHex: string, newHex: string, group?: symbol): void {
+        if (group === undefined || group !== this.#followedGroup) {
+            this.#followedGroup = group;
+            this.#isFollowing = this.#pickedColor === oldHex;
+        }
+        if (this.#isFollowing) {
             this.#pickedColor = newHex;
         }
     }

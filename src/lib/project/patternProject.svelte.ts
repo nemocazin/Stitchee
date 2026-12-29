@@ -147,7 +147,7 @@ export class PatternProject {
         const oldHex = this.pattern?.palette[index]?.hex;
         this.history.edit(pattern => createPaletteEdit(pattern, index, hex), group);
         if (oldHex !== undefined) {
-            this.pencil.followColor(oldHex, hex);
+            this.pencil.followColor(oldHex, hex, group);
         }
     }
 

@@ -3,6 +3,7 @@
     import { Button } from '$lib/components/ui/button';
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import { m } from '$lib/generated/paraglide/messages.js';
+    import { groupColors } from '$lib/pattern/editing/groupColors';
     import type { Pattern } from '$lib/pattern/pattern';
 
     /**
@@ -31,10 +32,10 @@
 
     const numberFormat = new Intl.NumberFormat('en');
 
-    // A color without stitches stays in the palette, because it can be used again after an undo.
-    const usedColors = $derived(
-        (pattern?.palette ?? []).map((color, index) => ({ ...color, index })).filter(({ count }) => count > 0),
-    );
+    // Positions in the palette of the color whose picker is open.
+    let editedIndexes = $state.raw<number[]>([]);
+
+    const colorGroups = $derived(groupColors(pattern?.palette ?? [], editedIndexes));
 
     let list = $state<HTMLElement>();
 
@@ -54,6 +55,20 @@
         }
         return pendingCopy?.index;
     });
+
+    /**
+     * Remembers the color whose picker is open.
+     * @details Once the picker is closed, the color is grouped with the ones that are the same.
+     * @param indexes The positions of the color in the palette.
+     * @param isOpen True if its picker is opened, false if it is closed.
+     */
+    function handlePickerChange(indexes: number[], isOpen: boolean): void {
+        if (isOpen) {
+            editedIndexes = indexes;
+        } else {
+            editedIndexes = [];
+        }
+    }
 
     /**
      * Waits for the user to click the color to copy.
@@ -118,15 +133,15 @@
         {#if targetIndex !== undefined}
             <Button variant="outline" size="sm" onclick={cancelCopy}>{m.color_pick_cancel()}</Button>
         {:else if pattern}
-            <span class="text-sm text-muted-foreground tabular-nums">{usedColors.length}</span>
+            <span class="text-sm text-muted-foreground tabular-nums">{colorGroups.length}</span>
         {/if}
     </header>
 
     <!-- List of the colors -->
-    {#if usedColors.length > 0}
+    {#if colorGroups.length > 0}
         <ScrollArea class="min-h-0 flex-1">
             <ul bind:this={list} class="flex flex-col px-5 py-2">
-                {#each usedColors as { count, hex, index } (index)}
+                {#each colorGroups as { count, hex, index, indexes } (index)}
                     <li
                         class={[
                             '-mx-2 flex items-center gap-3 border-b px-2 py-3 last:border-b-0',
@@ -136,14 +151,18 @@
                     >
                         <ColorSwatch
                             {hex}
-                            isCopyTarget={targetIndex === index}
+                            isCopyTarget={targetIndex !== undefined && indexes.includes(targetIndex)}
                             isCopying={targetIndex !== undefined}
+                            isOpen={editedIndexes.includes(index)}
                             onChange={(newHex, group) => {
                                 onColorChange(index, newHex, group);
                             }}
                             onCopy={copyColor}
                             onCopyStart={() => {
                                 startCopy(index);
+                            }}
+                            onOpenChange={isOpen => {
+                                handlePickerChange(indexes, isOpen);
                             }}
                         />
                         <span class="flex-1 text-sm font-medium tabular-nums">{hex}</span>

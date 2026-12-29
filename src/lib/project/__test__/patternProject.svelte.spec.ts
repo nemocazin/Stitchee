@@ -134,6 +134,34 @@ describe('PatternProject', () => {
         expect(project.pencil.color).toBe('#00FF00');
     });
 
+    it('should keep the pencil on its color when another one is the same for a moment', () => {
+        const group = Symbol('test');
+        const index = project.pattern?.palette.findIndex(({ hex }) => hex === '#FF0000') ?? 0;
+        project.pickColor(10);
+        project.changePaletteColor(index, '#0000FF', group);
+        project.changePaletteColor(index, '#00FF00', group);
+        expect(project.pencil.color).toBe('#0000FF');
+
+        // The pencil follows its own color through all the changes of a picker.
+        project.pickColor(0);
+        const otherGroup = Symbol('test');
+        project.changePaletteColor(index, '#0000FF', otherGroup);
+        project.changePaletteColor(index, '#FFFF00', otherGroup);
+        expect(project.pencil.color).toBe('#FFFF00');
+    });
+
+    it('should use the most used color by default, once the same colors are grouped', () => {
+        // 70 red stitches, 30 green ones, and 99 blue ones.
+        project.selection.select({ end: 49, isAdding: false, start: 0 });
+        project.changeSelectedColor('#00FF00');
+        project.erase([10], Symbol('test'));
+        expect(project.pencil.color).toBe('#0000FF');
+
+        const index = project.pattern?.palette.findIndex(({ hex }) => hex === '#FF0000') ?? 0;
+        project.changePaletteColor(index, '#00FF00');
+        expect(project.pencil.color).toBe('#00FF00');
+    });
+
     it('should edit all the selected stitches, and undo it at once', () => {
         project.selection.select({ end: 10, isAdding: false, start: 9 });
         project.changeSelectedColor('#00FF00');
