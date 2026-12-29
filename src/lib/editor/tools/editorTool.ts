@@ -3,7 +3,7 @@ import type { Point } from '../editorTypes';
 import type { CellBounds } from '$lib/pattern/cellBounds';
 
 /** Identifies a tool. */
-export type ToolName = 'draw' | 'erase' | 'fill' | 'move' | 'pick' | 'select';
+export type ToolName = 'draw' | 'erase' | 'fill' | 'move' | 'pick' | 'ruler' | 'select';
 
 /**
  * The state of the pointer when a tool is used.
@@ -20,6 +20,26 @@ export type ToolPointer = {
 };
 
 /**
+ * The position of a cell in the pattern.
+ * @property column Its column, from the left side.
+ * @property row Its row, from the top side.
+ */
+export type CellPosition = {
+    column: number;
+    row: number;
+};
+
+/**
+ * The distance between two cells.
+ * @property end The second cell.
+ * @property start The first cell.
+ */
+export type Measure = {
+    end: CellPosition;
+    start: CellPosition;
+};
+
+/**
  * A tool of the editor: how it is shown, and what it does with the pointer.
  * @details To add a tool, create a class of this type, then add it to the list of the `Editor`.
  * @property area The cells to highlight while the tool is used, if any.
@@ -27,9 +47,11 @@ export type ToolPointer = {
  * @property hasPencilOptions True to show the stitches and the color of the pencil in the toolbar.
  * @property icon The icon of its button.
  * @property label Gives the description of its button.
+ * @property measure The distance to show over the pattern, if any.
  * @property name Identifies the tool.
  * @property onCancel Called when the pointer is interrupted by the system. Nothing more must be done.
- * @property onLeave Called when another tool is selected.
+ * @property onClear Called when Escape is pressed or another tool is selected, to remove what the tool shows.
+ * @property onHover Called when the pointer moves while it is not pressed.
  * @property onMove Called when the pointer moves while it is pressed.
  * @property onPress Called when the pointer is pressed.
  * @property onRelease Called when the pointer is released.
@@ -41,10 +63,12 @@ export type EditorTool = {
     readonly hasPencilOptions: boolean;
     readonly icon: Component;
     readonly label: () => string;
+    readonly measure?: Measure | undefined;
     readonly name: ToolName;
     readonly usesPencilColor: boolean;
     onCancel?: () => void;
-    onLeave?: () => void;
+    onClear?: () => void;
+    onHover?: (pointer: ToolPointer) => void;
     onMove?: (pointer: ToolPointer) => void;
     onPress: (pointer: ToolPointer) => void;
     onRelease?: () => void;

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import RulerOverlay from './RulerOverlay.svelte';
     import SelectionMarquee from './SelectionMarquee.svelte';
     import type { Editor } from '$lib/editor/editor.svelte';
     import type { ZoomDirection } from '$lib/editor/editorTypes';
@@ -112,4 +113,9 @@
 
 {#if currentTool.area}
     <SelectionMarquee area={currentTool.area} {view} />
+{/if}
+
+<!-- It stays visible while the right button moves the pattern. -->
+{#if editor.tool.measure}
+    <RulerOverlay measure={editor.tool.measure} {view} />
 {/if}

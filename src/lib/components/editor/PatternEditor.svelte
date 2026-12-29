@@ -43,7 +43,7 @@
     }
 
     /**
-     * Runs the keyboard shortcuts: undo, redo, delete and unselect.
+     * Runs the keyboard shortcuts: undo, redo, delete and clear.
      * @param event The event of the pressed key.
      */
     function handleKeyDown(event: KeyboardEvent): void {
@@ -51,7 +51,7 @@
             return;
         }
         if (event.key === 'Escape') {
-            selection.clear();
+            editor.clear();
         }
         if (isTextField(event.target)) {
             return;
