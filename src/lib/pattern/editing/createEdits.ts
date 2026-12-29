@@ -218,16 +218,23 @@ export function createEraseEdit(pattern: Pattern, cells: number[]): PatternEdit 
 /**
  * Creates an edit that changes a color of the palette, and so all the cells that use it.
  * @details Colors keep their position in the palette, even if two of them become the same.
- * This way, they can still be changed separately.
+ * They are then a single color for the user, so all the positions that have this color are changed together.
  * @param pattern The pattern to edit.
  * @param index The position of the color in the palette.
  * @param hex The new color, as #RRGGBB.
  * @returns The edit, or undefined if it would not change anything.
  */
 export function createPaletteEdit(pattern: Pattern, index: number, hex: string): PatternEdit | undefined {
-    const color = pattern.palette[index];
-    if (!color || color.hex === hex) {
+    const oldHex = pattern.palette[index]?.hex;
+    if (oldHex === undefined || oldHex === hex) {
         return undefined;
     }
-    return { cells: [], newPalette: pattern.palette.with(index, { ...color, hex }), oldPalette: pattern.palette };
+
+    const newPalette = pattern.palette.map(color => {
+        if (color.hex === oldHex) {
+            return { ...color, hex };
+        }
+        return color;
+    });
+    return { cells: [], newPalette, oldPalette: pattern.palette };
 }

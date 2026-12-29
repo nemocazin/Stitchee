@@ -178,6 +178,13 @@ describe('createEdits', () => {
         expect(pattern.colorIndexes).toBe(PATTERN.colorIndexes);
     });
 
+    it('should change the colors that have become the same together', () => {
+        const merged = applyAndCheck(createPaletteEdit(PATTERN, 0, '#0000FF'));
+        const pattern = applyAndCheck(createPaletteEdit(merged, 1, '#00FF00'), merged);
+
+        expect(pattern.palette.map(({ hex }) => hex)).toEqual(['#00FF00', '#00FF00']);
+    });
+
     it('should tell the changes of the cells from the ones of the palette', () => {
         const edits = [
             createPaletteEdit(PATTERN, 0, '#0000FF'),

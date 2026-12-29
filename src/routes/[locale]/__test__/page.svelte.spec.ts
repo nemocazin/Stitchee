@@ -145,8 +145,41 @@ describe('/+page.svelte', () => {
         await page.getByRole('button', { name: 'Change #FF0000' }).click();
         await page.getByRole('button', { name: 'Copy another color' }).click();
         await page.getByRole('button', { name: 'Copy #0000FF' }).click();
-        await expect.poll(() => page.getByText('#0000FF').elements().length).toBe(2);
+
+        // Both colors are now a single one.
+        await expect.element(page.getByText('7,200 stitches')).toBeInTheDocument();
+        expect(page.getByRole('listitem').elements()).toHaveLength(1);
+        await page.getByRole('button', { name: 'Undo' }).click();
+        await expect.poll(() => page.getByRole('listitem').elements().length).toBe(2);
+    });
+
+    it('should wait until the picker is closed to group the same colors', async () => {
+        render(Page);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('flag.png', 200, ['red', 'blue']));
+        const hexField = page.getByLabelText('Hex');
+        await page.getByRole('button', { name: 'Change #FF0000' }).click();
+        await hexField.fill('#0000FF');
         await expect.element(page.getByText('#FF0000')).not.toBeInTheDocument();
+        expect(page.getByRole('listitem').elements()).toHaveLength(2);
+
+        // Only the color of the picker is changed, even after it was the same as another one.
+        await hexField.fill('#00FF00');
+        await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
+        await expect.element(page.getByText('#0000FF')).toBeInTheDocument();
+
+        await hexField.fill('#0000FF');
+        await userEvent.keyboard('{Escape}');
+        await expect.element(page.getByText('7,200 stitches')).toBeInTheDocument();
+
+        // The grouped colors are changed together, and are still the same with other settings.
+        await page.getByRole('button', { name: 'Change #0000FF' }).click();
+        await hexField.fill('#00FF00');
+        await userEvent.keyboard('{Escape}');
+        await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
+        await page.getByRole('radio', { name: 'Circle' }).click();
+        await expect.element(page.getByText('60 × 60 stitches')).toBeInTheDocument();
+        await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
+        expect(page.getByRole('listitem').elements()).toHaveLength(1);
     });
 
     it('should edit a stitch, then warn before discarding it', async () => {
