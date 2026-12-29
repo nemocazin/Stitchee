@@ -2,6 +2,8 @@
     "$schema": "https://inlang.com/schema/inlang-message-format",
     "app_name": "Stitchee",
     "theme_toggle": "Toggle light or dark mode",
+    "sidebar_hide": "Hide the sidebar",
+    "sidebar_show": "Show the sidebar",
     "import_title": "Image",
     "import_action": "Drop an image here",
     "import_hint": "or click to browse. PNG or JPG",

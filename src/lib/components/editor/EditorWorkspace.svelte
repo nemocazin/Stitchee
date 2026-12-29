@@ -9,20 +9,22 @@
     /**
      * @property displayMode How the pattern is displayed.
      * @property onDisplayModeChange Called when the display mode is changed.
+     * @property onSidebarShow Called to show the sidebar, or undefined if it is already visible.
      * @property project The project to edit. It must stay the same.
      */
     type Props = {
         displayMode: DisplayMode;
         onDisplayModeChange: (displayMode: DisplayMode) => void;
+        onSidebarShow: (() => void) | undefined;
         project: PatternProject;
     };
 
-    const { displayMode, onDisplayModeChange, project }: Props = $props();
+    const { displayMode, onDisplayModeChange, onSidebarShow, project }: Props = $props();
 
     const editor = new Editor(untrack(() => project));
 </script>
 
-<PatternEditor {displayMode} {editor} {project} {onDisplayModeChange} />
+<PatternEditor {displayMode} {editor} {project} {onDisplayModeChange} {onSidebarShow} />
 <ColorPanel
     activeColor={editor.activeColor}
     pattern={project.pattern}
