@@ -29,13 +29,16 @@
     // Several positions of the palette can have the same color: it is only shown once.
     const colors = $derived([...new Set(palette.filter(({ count }) => count > 0).map(color => color.hex))]);
 
+    // The picker is the only choice as long as the pattern has no color.
+    const isPickerVisible = $derived(isPickerOpen || colors.length === 0);
+
     /** Shows either the colors of the pattern, or the picker to choose any other color. */
     function togglePicker(): void {
         isPickerOpen = !isPickerOpen;
     }
 </script>
 
-{#if isPickerOpen}
+{#if isPickerVisible}
     <ColorPicker hex={hex ?? DEFAULT_COLOR} {onChange} />
 {:else}
     <div class="-m-1 grid max-h-32 grid-cols-7 gap-2 overflow-y-auto p-1" role="group" aria-label={m.stitch_color()}>
@@ -59,12 +62,14 @@
 {/if}
 
 <div class="flex gap-2">
-    <Button variant="outline" class="flex-1" onclick={togglePicker}>
-        {#if isPickerOpen}
-            {m.stitch_pattern_colors()}
-        {:else}
-            {m.stitch_other_color()}
-        {/if}
-    </Button>
+    {#if colors.length > 0}
+        <Button variant="outline" class="flex-1" onclick={togglePicker}>
+            {#if isPickerOpen}
+                {m.stitch_pattern_colors()}
+            {:else}
+                {m.stitch_other_color()}
+            {/if}
+        </Button>
+    {/if}
     {@render children?.()}
 </div>

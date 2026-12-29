@@ -13,13 +13,17 @@
     import type { Pattern } from '$lib/pattern/pattern';
     import type { PatternSettings } from '$lib/project/patternProject.svelte';
 
+    // Limits of the slider of the resolution without an image, in stitches.
+    const MIN_BLANK_SIZE = 10;
+    const MAX_BLANK_SIZE = 200;
+
     // Limits of the slider of the colors.
     const MIN_COLORS = 2;
     const MAX_COLORS = 60;
 
     /**
      * @property onSettingsChange Called with the settings that are changed.
-     * @property pattern The current pattern, or undefined if there is none.
+     * @property pattern The current pattern, or undefined if it cannot be created.
      * @property settings The settings of the pattern.
      */
     type Props = {
@@ -30,10 +34,18 @@
 
     const { onSettingsChange, pattern, settings }: Props = $props();
 
-    const { fileName, image, maxColors, resolution, shape } = $derived(settings);
+    const { blankSize, fileName, image, maxColors, resolution, shape } = $derived(settings);
 
     /**
-     * Changes the resolution of the pattern.
+     * Changes the size of the blank pattern.
+     * @param newBlankSize The number of stitches on each side.
+     */
+    function handleBlankSizeChange(newBlankSize: number): void {
+        onSettingsChange({ blankSize: newBlankSize });
+    }
+
+    /**
+     * Changes the resolution of the image.
      * @param newResolution The resolution, from 0 to 100.
      */
     function handleResolutionChange(newResolution: number): void {
@@ -72,21 +84,37 @@
         <section class="flex flex-col gap-4">
             <div class="flex items-baseline justify-between">
                 <h2 class="text-sm font-medium">{m.resolution()}</h2>
-                <span class="text-sm text-muted-foreground tabular-nums">{resolution}%</span>
+                <span class="text-sm text-muted-foreground tabular-nums">
+                    {#if image}
+                        {resolution}%
+                    {:else}
+                        {m.resolution_blank_size({ size: blankSize })}
+                    {/if}
+                </span>
             </div>
-            <Slider
-                type="single"
-                bind:value={() => resolution, handleResolutionChange}
-                min={0}
-                max={100}
-                step={1}
-                disabled={!image}
-                aria-label={m.resolution()}
-            />
-            {#if pattern}
-                <p class="text-xs text-muted-foreground tabular-nums">
-                    {m.resolution_size({ columns: pattern.columns, rows: pattern.rows })}
-                </p>
+            {#if image}
+                <Slider
+                    type="single"
+                    bind:value={() => resolution, handleResolutionChange}
+                    min={0}
+                    max={100}
+                    step={1}
+                    aria-label={m.resolution()}
+                />
+                {#if pattern}
+                    <p class="text-xs text-muted-foreground tabular-nums">
+                        {m.resolution_size({ columns: pattern.columns, rows: pattern.rows })}
+                    </p>
+                {/if}
+            {:else}
+                <Slider
+                    type="single"
+                    bind:value={() => blankSize, handleBlankSizeChange}
+                    min={MIN_BLANK_SIZE}
+                    max={MAX_BLANK_SIZE}
+                    step={1}
+                    aria-label={m.resolution()}
+                />
             {/if}
         </section>
 
@@ -102,7 +130,6 @@
                 min={MIN_COLORS}
                 max={MAX_COLORS}
                 step={1}
-                disabled={!image}
                 aria-label={m.max_colors()}
             />
         </section>

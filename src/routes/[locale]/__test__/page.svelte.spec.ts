@@ -38,12 +38,16 @@ function readCenterColor(): number[] {
 }
 
 describe('/+page.svelte', () => {
-    it('should render the sidebar, the empty editor and the colors', async () => {
+    it('should start with a blank pattern and the default settings', async () => {
         render(Page);
 
         await expect.element(page.getByRole('heading', { level: 1, name: 'Stitchee' })).toBeInTheDocument();
         await expect.element(page.getByRole('button', { name: 'Export pattern' })).toBeInTheDocument();
-        await expect.element(page.getByText('No pattern yet')).toBeInTheDocument();
+        await expect.element(page.getByLabelText('Cross stitch pattern')).toBeInTheDocument();
+        await expect.element(page.getByText('50 × 50')).toBeInTheDocument();
+        await expect.element(page.getByRole('slider').first()).toHaveAttribute('aria-valuenow', '50');
+        await expect.element(page.getByRole('slider').last()).toHaveAttribute('aria-valuenow', '20');
+        await expect.element(page.getByText('The colors of the pattern will be listed here.')).toBeInTheDocument();
         await expect.element(page.getByRole('heading', { name: 'Colors', exact: true })).toBeInTheDocument();
     });
 
@@ -248,6 +252,26 @@ describe('/+page.svelte', () => {
         await page.getByLabelText('Cross stitch pattern').click();
         const diagonal = page.getByRole('button', { name: 'Diagonal up' });
         await expect.element(diagonal).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('should draw on the blank pattern with any color', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByRole('radio', { name: 'Draw' }).click();
+
+        // Without any color in the pattern, the picker is shown at once.
+        await page.getByRole('button', { name: 'Drawing color: #000000' }).click();
+        await page.getByLabelText('Hex').fill('#FF0000');
+        await userEvent.keyboard('{Escape}');
+        await page.getByLabelText('Cross stitch pattern').click();
+        await expect.element(page.getByText('1 stitch', { exact: true })).toBeInTheDocument();
+
+        // The size can be changed, once the user agrees to lose the drawing.
+        page.getByRole('slider').first().element().focus();
+        await userEvent.keyboard('{End}');
+        await page.getByRole('button', { name: 'Discard' }).click();
+        await expect.element(page.getByText('200 × 200')).toBeInTheDocument();
+        await expect.element(page.getByText('1 stitch', { exact: true })).not.toBeInTheDocument();
     });
 
     it('should pick a color, then erase', async () => {

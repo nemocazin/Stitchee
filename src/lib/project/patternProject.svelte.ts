@@ -2,6 +2,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { EditHistory } from './editHistory.svelte';
 import { Pencil } from './pencil.svelte';
 import { StitchSelection } from './stitchSelection.svelte';
+import { createBlankPattern } from '$lib/pattern/creation/createBlankPattern';
 import { createPattern, getDefaultResolution, type PatternError } from '$lib/pattern/creation/createPattern';
 import {
     createCellColorEdit,
@@ -17,13 +18,15 @@ import { EMPTY_CELL, type Pattern, type PatternColor, type PatternShape, type St
 
 /**
  * What a pattern is created from.
+ * @property blankSize The number of stitches on each side of a blank pattern. It is not used with an image.
  * @property fileName The name of the file of the image, if any.
- * @property image The image to convert, or undefined if none has been imported.
- * @property maxColors The maximum number of colors of the pattern.
- * @property resolution The percentage of the pixels of the image to keep on each side.
+ * @property image The image to convert, or undefined to start from a blank pattern.
+ * @property maxColors The maximum number of colors to keep from the image. It is not used without one.
+ * @property resolution The percentage of the pixels of the image to keep on each side. It is not used without one.
  * @property shape The shape of the pattern.
  */
 export type PatternSettings = {
+    blankSize: number;
     fileName: string | undefined;
     image: ImageBitmap | undefined;
     maxColors: number;
@@ -31,11 +34,31 @@ export type PatternSettings = {
     shape: PatternShape;
 };
 
+/** The settings that change a blank pattern. */
+const BLANK_PATTERN_SETTINGS: (keyof PatternSettings)[] = ['blankSize', 'image', 'shape'];
+
+/** The settings that change a pattern created from an image. */
+const IMAGE_PATTERN_SETTINGS: (keyof PatternSettings)[] = ['image', 'maxColors', 'resolution', 'shape'];
+
 /**
- * The pattern of the user: it is created from an image and some settings, then edited by hand.
+ * Checks if new settings give a different pattern.
+ * @param oldSettings The settings of the current pattern.
+ * @param newSettings The settings to compare.
+ * @returns False if only settings that are not used by the pattern are different.
+ */
+function isPatternChanged(oldSettings: PatternSettings, newSettings: PatternSettings): boolean {
+    let usedSettings = BLANK_PATTERN_SETTINGS;
+    if (newSettings.image) {
+        usedSettings = IMAGE_PATTERN_SETTINGS;
+    }
+    return usedSettings.some(name => newSettings[name] !== oldSettings[name]);
+}
+
+/**
+ * The pattern of the user: it is blank or created from an image, then edited by hand.
  * @property error The reason why the pattern cannot be created, if any.
  * @property history The edits of the pattern.
- * @property pattern The current pattern, or undefined if there is none.
+ * @property pattern The current pattern, or undefined if it cannot be created.
  * @property pencil The stitch and the color to draw.
  * @property pendingChange New settings that would discard the edited stitches. They wait for the user to agree.
  * @property selection The selected stitches.
@@ -43,6 +66,7 @@ export type PatternSettings = {
  */
 export class PatternProject {
     #settings = $state.raw<PatternSettings>({
+        blankSize: 50,
         fileName: undefined,
         image: undefined,
         maxColors: 20,
@@ -64,6 +88,11 @@ export class PatternProject {
     #originalPalette: PatternColor[] = [];
     #initialPalette: PatternColor[] = [];
 
+    /** Creates a project with a blank pattern. */
+    constructor() {
+        this.#createPattern();
+    }
+
     get settings(): PatternSettings {
         return this.#settings;
     }
@@ -77,12 +106,15 @@ export class PatternProject {
     }
 
     /**
-     * Changes some settings, which creates the pattern again.
+     * Changes some settings, and creates the pattern again if it uses them.
      * @details If some stitches have been edited, the change waits until it is confirmed.
      * @param change The settings to change. The resolution is chosen automatically for a new image.
      */
     changeSettings(change: Partial<PatternSettings>): void {
-        if (this.history.hasCellEdits) {
+        const newSettings = { ...this.#settings, ...change };
+        if (!isPatternChanged(this.#settings, newSettings)) {
+            this.#settings = newSettings;
+        } else if (this.history.hasCellEdits) {
             this.#pendingChange = change;
         } else {
             this.#applySettings(change);
@@ -222,9 +254,10 @@ export class PatternProject {
 
     /** Creates the pattern from the settings, and starts a new history. */
     #createPattern(): void {
-        const { image, maxColors, resolution, shape } = this.#settings;
+        const { blankSize, image, maxColors, resolution, shape } = this.#settings;
         let pattern: Pattern | undefined;
         this.#error = undefined;
+        this.#originalPalette = [];
         if (image) {
             createPattern(image, resolution, shape, maxColors).match(
                 originalPattern => {
@@ -232,10 +265,11 @@ export class PatternProject {
                     pattern = recolorPattern(originalPattern, this.#newColors);
                 },
                 error => {
-                    this.#originalPalette = [];
                     this.#error = error;
                 },
             );
+        } else {
+            pattern = createBlankPattern(blankSize, shape);
         }
 
         this.#initialPalette = pattern?.palette ?? [];

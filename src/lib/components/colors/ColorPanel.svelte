@@ -9,7 +9,7 @@
      * @property activeColor The color to highlight, as #RRGGBB, or undefined if there is none.
      * @property onColorChange Called with the position of a color in the palette, its new value as #RRGGBB,
      * and a symbol shared by the changes to undo together.
-     * @property pattern The pattern whose colors are listed, or undefined if there is none.
+     * @property pattern The pattern whose colors are listed, or undefined if it cannot be created.
      */
     type Props = {
         activeColor: string | undefined;
@@ -123,7 +123,7 @@
     </header>
 
     <!-- List of the colors -->
-    {#if pattern}
+    {#if usedColors.length > 0}
         <ScrollArea class="min-h-0 flex-1">
             <ul bind:this={list} class="flex flex-col px-5 py-2">
                 {#each usedColors as { count, hex, index } (index)}
