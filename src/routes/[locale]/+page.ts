@@ -1,10 +1,11 @@
-import { locales, setLocale, type Locale } from '$lib/generated/paraglide/runtime.js';
+import { locales, type Locale } from '$lib/generated/paraglide/runtime.js';
+import { applyLocale } from '$lib/i18n.svelte';
 
 export const prerender = true;
 
 // Set the locale of the app based on the URL parameter.
 export const load = ({ params }: { params: { locale: Locale } }): void => {
-    setLocale(params.locale, { reload: false });
+    applyLocale(params.locale);
 };
 
 // This function is used by SvelteKit to determine which pages to prerender.

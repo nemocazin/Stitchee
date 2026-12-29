@@ -466,4 +466,24 @@ describe('/+page.svelte', () => {
         await expect.element(alert).not.toBeInTheDocument();
         await expect.element(page.getByText('120 × 60 stitches')).toBeInTheDocument();
     });
+
+    it('should not use the keyboard shortcuts behind an alert', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByRole('radio', { name: 'Draw' }).click();
+        await page.getByLabelText('Cross stitch pattern').click();
+        const stitchCount = page.getByText('1 stitch', { exact: true });
+        await expect.element(stitchCount).toBeInTheDocument();
+
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.gif'));
+        const alert = page.getByRole('alertdialog', { name: 'Unsupported file format' });
+        await expect.element(alert).toBeInTheDocument();
+        await userEvent.keyboard('{Control>}z{/Control}');
+        await page.getByRole('button', { name: 'OK' }).click();
+        await expect.element(alert).not.toBeInTheDocument();
+        await expect.element(stitchCount).toBeInTheDocument();
+
+        await userEvent.keyboard('{Control>}z{/Control}');
+        await expect.element(stitchCount).not.toBeInTheDocument();
+    });
 });

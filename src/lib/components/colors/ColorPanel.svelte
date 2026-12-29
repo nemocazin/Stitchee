@@ -3,6 +3,7 @@
     import { Button } from '$lib/components/ui/button';
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import { m } from '$lib/generated/paraglide/messages.js';
+    import { formatNumber } from '$lib/i18n.svelte';
     import { groupColors } from '$lib/pattern/editing/groupColors';
     import type { Pattern } from '$lib/pattern/pattern';
 
@@ -29,8 +30,6 @@
     };
 
     const { activeColor, onColorChange, pattern }: Props = $props();
-
-    const numberFormat = new Intl.NumberFormat('en');
 
     // Positions in the palette of the color whose picker is open.
     let editedIndexes = $state.raw<number[]>([]);
@@ -115,7 +114,7 @@
         if (count === 1) {
             return m.colors_stitch();
         }
-        return m.colors_stitches({ count: numberFormat.format(count) });
+        return m.colors_stitches({ count: formatNumber(count) });
     }
 </script>
 

@@ -1,10 +1,13 @@
 import { redirect } from '@sveltejs/kit';
-import { baseLocale } from '$lib/generated/paraglide/runtime';
 import { resolve } from '$app/paths';
+import { getSavedLocale } from '$lib/i18n.svelte';
 
-// This page is used to redirect the user to the default locale
-// of the app when they visit the root URL.
+// The saved language is only known by the browser.
+export const ssr = false;
+
+// This page is used to redirect the user to the last language
+// they have chosen when they visit the root URL.
 export const load = (): void => {
     // eslint-disable-next-line no-restricted-syntax
-    throw redirect(307, resolve(`/${baseLocale}`, {}));
+    throw redirect(307, resolve('/[locale]', { locale: getSavedLocale() }));
 };

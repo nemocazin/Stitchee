@@ -2,6 +2,7 @@
     import type { EditorView } from '$lib/editor/editorView.svelte';
     import StitchPanel from './StitchPanel.svelte';
     import { m } from '$lib/generated/paraglide/messages.js';
+    import { formatNumber } from '$lib/i18n.svelte';
     import { getCellBounds } from '$lib/pattern/cellBounds';
     import { getCommonContent } from '$lib/pattern/editing/getCommonContent';
     import type { Pattern } from '$lib/pattern/pattern';
@@ -39,7 +40,7 @@
     aria-label={m.selection()}
 >
     {#if cells.length > 1}
-        <p class="font-medium">{m.selection_count({ count: cells.length.toLocaleString('en') })}</p>
+        <p class="font-medium">{m.selection_count({ count: formatNumber(cells.length) })}</p>
     {/if}
     <StitchPanel
         {hex}

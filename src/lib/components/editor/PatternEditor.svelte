@@ -43,11 +43,20 @@
     }
 
     /**
+     * Checks if a dialog or an alert covers the pattern.
+     * @details The popovers are not modal, so the shortcuts still work with them.
+     * @returns True if one is open.
+     */
+    function isModalOpen(): boolean {
+        return document.querySelector('[aria-modal="true"]') !== null;
+    }
+
+    /**
      * Runs the keyboard shortcuts: undo, redo, delete and clear.
      * @param event The event of the pressed key.
      */
     function handleKeyDown(event: KeyboardEvent): void {
-        if (project.pendingChange) {
+        if (isModalOpen()) {
             return;
         }
         if (event.key === 'Escape') {

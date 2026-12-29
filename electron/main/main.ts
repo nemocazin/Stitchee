@@ -2,6 +2,7 @@ import { app, BrowserWindow, protocol, net, screen } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { pathToFileURL } from 'node:url';
+import { openLinksInBrowser } from './lib/externalLinks';
 import { initializeLogging } from './lib/log';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
@@ -79,18 +80,20 @@ function createMainWindow(): BrowserWindow {
         },
     });
 
+    openLinksInBrowser(mainWindow);
+
     // Fill the screen when it is too small for the default size (e.g. a 1080p screen with a taskbar).
     const { width, height } = screen.getPrimaryDisplay().workAreaSize;
     if (width < WINDOW_WIDTH || height < WINDOW_HEIGHT) {
         mainWindow.maximize();
     }
 
-    // and load the index.html of the app.
+    // and load the app.
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
         mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
         mainWindow.webContents.openDevTools({ mode: 'detach' });
     } else {
-        mainWindow.loadURL('app://-/index.html');
+        mainWindow.loadURL('app://-/');
     }
 
     return mainWindow;
