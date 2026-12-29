@@ -1,5 +1,4 @@
 <script lang="ts">
-    import ImageIcon from '@lucide/svelte/icons/image';
     import EditorToolbar from './EditorToolbar.svelte';
     import PatternCanvas from './PatternCanvas.svelte';
     import PencilOptions from './PencilOptions.svelte';
@@ -111,12 +110,6 @@
             <p class="flex size-full items-center justify-center text-destructive" role="alert">
                 {errorMessages[error]()}
             </p>
-        {:else}
-            <div class="flex size-full flex-col items-center justify-center gap-2 text-center">
-                <ImageIcon class="mb-2 size-12 text-ring" strokeWidth={1.5} />
-                <p class="text-lg font-medium">{m.canvas_empty_title()}</p>
-                <p class="text-sm text-muted-foreground">{m.canvas_empty_hint()}</p>
-            </div>
         {/if}
     </div>
 </main>

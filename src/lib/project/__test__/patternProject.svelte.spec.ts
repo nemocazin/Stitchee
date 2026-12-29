@@ -41,6 +41,33 @@ describe('PatternProject', () => {
         project.changeSettings({ fileName: 'flag.png', image: await createImage() });
     });
 
+    it('should start with a blank pattern, which follows the settings', () => {
+        const blankProject = new PatternProject();
+        expect(blankProject.settings).toMatchObject({ blankSize: 50, image: undefined, maxColors: 20 });
+        expect(blankProject.pattern).toMatchObject({ columns: 50, palette: [], rows: 50 });
+
+        blankProject.changeSettings({ blankSize: 40, shape: 'circle' });
+        expect(blankProject.pattern).toMatchObject({ columns: 40, rows: 40, shape: 'circle' });
+    });
+
+    it('should only discard a drawing for the settings that change it', async () => {
+        const blankProject = new PatternProject();
+        blankProject.draw([0], Symbol('test'));
+
+        blankProject.changeSettings({ maxColors: 5 });
+        expect(blankProject).toMatchObject({ pendingChange: undefined, settings: { maxColors: 5 } });
+        expect(blankProject.pattern?.palette).toEqual([{ count: 1, hex: '#000000' }]);
+
+        blankProject.changeSettings({ blankSize: 40 });
+        expect(blankProject.pendingChange).toEqual({ blankSize: 40 });
+        blankProject.cancelChange();
+
+        // The number of colors is used by the next import.
+        blankProject.changeSettings({ image: await createImage() });
+        blankProject.confirmChange();
+        expect(blankProject).toMatchObject({ pattern: { columns: 20 }, settings: { maxColors: 5, resolution: 100 } });
+    });
+
     it('should undo and redo the edits', () => {
         selectCell(0);
         project.changeSelectedColor('#00FF00');
@@ -132,6 +159,14 @@ describe('PatternProject', () => {
         project.confirmChange();
         expect(project).toMatchObject({ pendingChange: undefined, pattern: { columns: 10 } });
         expect(project.history.canUndo).toBe(false);
+    });
+
+    it('should keep the edited stitches when a setting gets the same value', () => {
+        selectCell(0);
+        project.eraseSelection();
+        project.changeSettings({ resolution: 100, shape: 'square' });
+        expect(project.pendingChange).toBeUndefined();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 99 });
     });
 
     it('should not ask for a confirmation once the stitches are restored', () => {
