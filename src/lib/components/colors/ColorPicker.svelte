@@ -27,11 +27,11 @@
     const group = Symbol('color picker');
 
     // Position of each channel in a color written as 0xRRGGBB, in bits.
-    const channels = [
+    const channels = $derived([
         { label: m.color_red(), shift: 16 },
         { label: m.color_green(), shift: 8 },
         { label: m.color_blue(), shift: 0 },
-    ];
+    ]);
 
     // The HSV color is kept here because it cannot be found again from the hex one: black and grays have no hue.
     let color = $state.raw(untrack(() => toHsv(parseHex(hex) ?? 0)));

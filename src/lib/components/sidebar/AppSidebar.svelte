@@ -6,6 +6,7 @@
     import SquareIcon from '@lucide/svelte/icons/square';
     import { version } from '$app/environment';
     import ImageDropzone from './ImageDropzone.svelte';
+    import OptionsDialog from './OptionsDialog.svelte';
     import ThemeToggle from './ThemeToggle.svelte';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import { Button } from '$lib/components/ui/button';
@@ -182,6 +183,11 @@
             </Button>
         </div>
 
-        <footer class="shrink-0 border-t px-5 py-3 text-xs text-muted-foreground">{m.version({ version })}</footer>
+        <footer
+            class="flex shrink-0 items-center justify-between border-t py-1 pr-3 pl-5 text-xs text-muted-foreground"
+        >
+            {m.version({ version })}
+            <OptionsDialog />
+        </footer>
     </div>
 </aside>
