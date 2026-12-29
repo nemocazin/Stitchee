@@ -1,12 +1,15 @@
 <script lang="ts">
     import GridIcon from '@lucide/svelte/icons/grid-3x3';
     import MaximizeIcon from '@lucide/svelte/icons/maximize';
+    import ShowSidebarIcon from '@lucide/svelte/icons/panel-left-open';
     import RedoIcon from '@lucide/svelte/icons/redo-2';
     import UndoIcon from '@lucide/svelte/icons/undo-2';
     import CrossStitchIcon from '@lucide/svelte/icons/x';
     import ZoomInIcon from '@lucide/svelte/icons/zoom-in';
     import ZoomOutIcon from '@lucide/svelte/icons/zoom-out';
     import type { Snippet } from 'svelte';
+    import { prefersReducedMotion } from 'svelte/motion';
+    import { slide } from 'svelte/transition';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import { Button } from '$lib/components/ui/button';
     import { Separator } from '$lib/components/ui/separator';
@@ -21,6 +24,7 @@
      * @property hasPattern True if there is a pattern in the editor.
      * @property history The edits of the pattern.
      * @property onDisplayModeChange Called when the display mode is changed.
+     * @property onSidebarShow Called to show the sidebar, or undefined if it is already visible.
      * @property toolOptions The options of the selected tool, shown after the display mode.
      */
     type Props = {
@@ -29,25 +33,57 @@
         hasPattern: boolean;
         history: EditHistory;
         onDisplayModeChange: (displayMode: DisplayMode) => void;
+        onSidebarShow: (() => void) | undefined;
         toolOptions: Snippet;
     };
 
-    const { displayMode, editor, hasPattern, history, onDisplayModeChange, toolOptions }: Props = $props();
+    const { displayMode, editor, hasPattern, history, onDisplayModeChange, onSidebarShow, toolOptions }: Props =
+        $props();
 
     const { view } = $derived(editor);
+
+    // Same duration as the animation of the sidebar, in milliseconds.
+    const sidebarDuration = $derived.by(() => {
+        if (prefersReducedMotion.current) {
+            return 0;
+        }
+        return 200;
+    });
 </script>
 
 <div class="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-5">
-    <!-- Tools -->
-    <ChoiceGroup
-        isIconOnly
-        label={m.tools()}
-        choices={editor.tools.map(({ icon, label, name }) => ({ icon, label: label(), value: name }))}
-        value={editor.tool.name}
-        onChange={name => {
-            editor.selectTool(name);
-        }}
-    />
+    <!-- Without any gap here, so that the tools do not jump when the button appears. -->
+    <div class="flex items-center">
+        <!-- Sidebar -->
+        {#if onSidebarShow}
+            <div
+                class="flex shrink-0 items-center gap-3 pr-3"
+                transition:slide={{ axis: 'x', duration: sidebarDuration }}
+            >
+                <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    onclick={onSidebarShow}
+                    aria-label={m.sidebar_show()}
+                    title={m.sidebar_show()}
+                >
+                    <ShowSidebarIcon class="size-5" />
+                </Button>
+                <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+            </div>
+        {/if}
+
+        <!-- Tools -->
+        <ChoiceGroup
+            isIconOnly
+            label={m.tools()}
+            choices={editor.tools.map(({ icon, label, name }) => ({ icon, label: label(), value: name }))}
+            value={editor.tool.name}
+            onChange={name => {
+                editor.selectTool(name);
+            }}
+        />
+    </div>
 
     <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
 

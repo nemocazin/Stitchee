@@ -51,6 +51,23 @@ describe('/+page.svelte', () => {
         await expect.element(page.getByRole('heading', { name: 'Colors', exact: true })).toBeInTheDocument();
     });
 
+    it('should hide the sidebar, then show it again', async () => {
+        render(Page);
+        const title = page.getByRole('heading', { level: 1, name: 'Stitchee' });
+        const showButton = page.getByRole('button', { name: 'Show the sidebar' });
+        await expect.element(showButton).not.toBeInTheDocument();
+
+        await page.getByRole('radio', { name: 'Circle' }).click();
+        await page.getByRole('button', { name: 'Hide the sidebar' }).click();
+        await expect.element(title).not.toBeInTheDocument();
+
+        // The settings are still the same.
+        await showButton.click();
+        await expect.element(title).toBeVisible();
+        await expect.element(page.getByRole('radio', { name: 'Circle' })).toBeChecked();
+        await expect.element(showButton).not.toBeInTheDocument();
+    });
+
     it('should keep one shape selected', async () => {
         render(Page);
 

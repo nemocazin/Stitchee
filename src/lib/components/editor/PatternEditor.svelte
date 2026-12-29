@@ -13,16 +13,18 @@
      * @property displayMode How the pattern is displayed.
      * @property editor The view and the tools of the pattern.
      * @property onDisplayModeChange Called when the display mode is changed.
+     * @property onSidebarShow Called to show the sidebar, or undefined if it is already visible.
      * @property project The project to edit.
      */
     type Props = {
         displayMode: DisplayMode;
         editor: Editor;
         onDisplayModeChange: (displayMode: DisplayMode) => void;
+        onSidebarShow: (() => void) | undefined;
         project: PatternProject;
     };
 
-    const { displayMode, editor, onDisplayModeChange, project }: Props = $props();
+    const { displayMode, editor, onDisplayModeChange, onSidebarShow, project }: Props = $props();
 
     const { error, pattern, pencil, selection } = $derived(project);
     const { view } = $derived(editor);
@@ -78,6 +80,7 @@
         hasPattern={pattern !== undefined}
         history={project.history}
         {onDisplayModeChange}
+        {onSidebarShow}
     >
         {#snippet toolOptions()}
             {#if pattern && editor.tool.hasPencilOptions}
