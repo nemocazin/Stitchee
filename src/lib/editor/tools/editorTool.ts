@@ -1,6 +1,7 @@
 import type { Component } from 'svelte';
 import type { Point } from '../editorTypes';
 import type { CellBounds } from '$lib/pattern/cellBounds';
+import type { CellPosition } from '$lib/pattern/cellPosition';
 
 /** Identifies a tool. */
 export type ToolName = 'draw' | 'erase' | 'fill' | 'move' | 'pick' | 'ruler' | 'select';
@@ -20,21 +21,13 @@ export type ToolPointer = {
 };
 
 /**
- * The position of a cell in the pattern.
- * @property column Its column, from the left side.
- * @property row Its row, from the top side.
- */
-export type CellPosition = {
-    column: number;
-    row: number;
-};
-
-/**
  * The distance between two cells.
+ * @property corner The corner of the path that joins them, which is in the row of a cell and in the column of the other one.
  * @property end The second cell.
  * @property start The first cell.
  */
 export type Measure = {
+    corner: CellPosition;
     end: CellPosition;
     start: CellPosition;
 };
