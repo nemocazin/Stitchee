@@ -34,6 +34,7 @@
     "dependencies": {
         "electron-log": "^5.4.4",
         "electron-squirrel-startup": "^1.0.1",
+        "jspdf": "^4.2.1",
         "neverthrow": "^8.2.0"
     },
     "devDependencies": {

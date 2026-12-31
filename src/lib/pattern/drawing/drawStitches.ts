@@ -52,6 +52,18 @@ function isDiagonalStitch(stitch: Stitch): boolean {
 }
 
 /**
+ * Gives the thickness of the thread of a stitch.
+ * @param stitch The stitch.
+ * @returns The thickness, in a cell whose sides are 1 long.
+ */
+export function getStitchWidth(stitch: Stitch): number {
+    if (isDiagonalStitch(stitch)) {
+        return DIAGONAL_WIDTH;
+    }
+    return EDGE_WIDTH;
+}
+
+/**
  * Creates the image of a single stitch.
  * @param stitch The stitch to draw.
  * @param size The size of the stitch, in device pixels.
@@ -65,11 +77,9 @@ function createStencil(stitch: Stitch, size: number): OffscreenCanvas {
     }
 
     context.scale(size, size);
+    context.lineWidth = getStitchWidth(stitch);
     if (isDiagonalStitch(stitch)) {
-        context.lineWidth = DIAGONAL_WIDTH;
         context.lineCap = 'round';
-    } else {
-        context.lineWidth = EDGE_WIDTH;
     }
 
     for (const { end, start } of STITCH_LINES[stitch]) {

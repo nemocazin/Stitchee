@@ -3,7 +3,7 @@
     import { Button } from '$lib/components/ui/button';
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import { formatNumber } from '$lib/i18n.svelte';
+    import { formatStitchCount } from '$lib/formatStitchCount';
     import { groupColors } from '$lib/pattern/editing/groupColors';
     import type { Pattern } from '$lib/pattern/pattern';
 
@@ -103,18 +103,6 @@
         if (event.key === 'Escape') {
             cancelCopy();
         }
-    }
-
-    /**
-     * Describes the number of stitches of a color.
-     * @param count The number of stitches.
-     * @returns The text to display.
-     */
-    function formatStitchCount(count: number): string {
-        if (count === 1) {
-            return m.colors_stitch();
-        }
-        return m.colors_stitches({ count: formatNumber(count) });
     }
 </script>
 

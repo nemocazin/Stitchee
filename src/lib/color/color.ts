@@ -4,6 +4,9 @@
  */
 export const MIN_COLOR_DISTANCE = 0.05;
 
+/** Colors lighter than this are a light background, on which black is easier to read than white. */
+const MIN_LIGHT_COLOR = 0.62;
+
 /**
  * A color in the OKLab color space.
  * @property a The position between green and red.
@@ -72,6 +75,18 @@ export function parseHex(text: string): number | undefined {
         return undefined;
     }
     return Number.parseInt(hex.replace('#', ''), 16);
+}
+
+/**
+ * Chooses the color of a symbol that is drawn on another color.
+ * @param hex The color of the background, as #RRGGBB.
+ * @returns Black on a light color, or white on a dark one.
+ */
+export function getContrastColor(hex: string): string {
+    if (toOklab(parseHex(hex) ?? 0).lightness > MIN_LIGHT_COLOR) {
+        return '#000000';
+    }
+    return '#FFFFFF';
 }
 
 /**
