@@ -1,5 +1,6 @@
 <script lang="ts">
     import MoreIcon from '@lucide/svelte/icons/ellipsis';
+    import MirrorOptions from './MirrorOptions.svelte';
     import StitchButton from './StitchButton.svelte';
     import StitchColorChooser from './StitchColorChooser.svelte';
     import { Button } from '$lib/components/ui/button';
@@ -7,26 +8,25 @@
     import { Separator } from '$lib/components/ui/separator';
     import { m } from '$lib/generated/paraglide/messages.js';
     import { STITCHES, type PatternColor, type Stitch } from '$lib/pattern/pattern';
+    import type { Pencil } from '$lib/project/pencil.svelte';
 
     /** Space taken by a button and the gap after it, in pixels. */
     const BUTTON_SPACE = 36;
 
     /**
-     * @property hex The drawing color, as #RRGGBB.
-     * @property onColorChange Called with the new color.
-     * @property onStitchChange Called with the new stitch.
+     * @property hasMirror True if the tool can use the mirror of the pencil.
      * @property palette The colors of the pattern.
-     * @property stitch The stitch to draw.
+     * @property pencil The pencil to change.
      */
     type Props = {
-        hex: string;
-        onColorChange: (hex: string) => void;
-        onStitchChange: (stitch: Stitch) => void;
+        hasMirror: boolean;
         palette: PatternColor[];
-        stitch: Stitch;
+        pencil: Pencil;
     };
 
-    const { hex, onColorChange, onStitchChange, palette, stitch }: Props = $props();
+    const { hasMirror, palette, pencil }: Props = $props();
+
+    const { color: hex, mirror, stitch } = $derived(pencil);
 
     // Width available for the stitches, in pixels.
     let width = $state(0);
@@ -54,12 +54,12 @@
     }
 
     /**
-     * Selects a stitch of the menu, then closes it.
+     * Selects a stitch, and closes the menu if it is open.
      * @param newStitch The new stitch.
      */
-    function handleMenuSelect(newStitch: Stitch): void {
+    function selectStitch(newStitch: Stitch): void {
         isMenuOpen = false;
-        onStitchChange(newStitch);
+        pencil.stitch = newStitch;
     }
 </script>
 
@@ -74,14 +74,31 @@
         title={m.pencil_color({ hex })}
     />
     <Popover.Content align="start" sideOffset={12} class="w-64 gap-3 p-3">
-        <StitchColorChooser {hex} {palette} onChange={onColorChange} />
+        <StitchColorChooser
+            {hex}
+            {palette}
+            onChange={newHex => {
+                pencil.pickColor(newHex);
+            }}
+        />
     </Popover.Content>
 </Popover.Root>
+
+<!-- Mirror -->
+{#if hasMirror}
+    <MirrorOptions
+        {mirror}
+        onChange={newMirror => {
+            pencil.mirror = newMirror;
+        }}
+    />
+    <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+{/if}
 
 <!-- Stitches -->
 <div class="flex min-w-17 flex-1 gap-1" role="group" aria-label={m.stitch_type()} bind:clientWidth={width}>
     {#each visibleStitches as value (value)}
-        <StitchButton isSelected={value === stitch} stitch={value} onSelect={onStitchChange} />
+        <StitchButton isSelected={value === stitch} stitch={value} onSelect={selectStitch} />
     {/each}
     {#if hiddenStitches.length > 0}
         <Popover.Root bind:open={isMenuOpen}>
@@ -94,7 +111,7 @@
             </Popover.Trigger>
             <Popover.Content align="end" sideOffset={12} class="grid w-auto grid-cols-4 gap-1 p-2">
                 {#each hiddenStitches as value (value)}
-                    <StitchButton isSelected={false} stitch={value} onSelect={handleMenuSelect} />
+                    <StitchButton isSelected={false} stitch={value} onSelect={selectStitch} />
                 {/each}
             </Popover.Content>
         </Popover.Root>

@@ -1,13 +1,16 @@
 import { getDefaultColor } from '$lib/pattern/editing/getDefaultColor';
 import { groupColors } from '$lib/pattern/editing/groupColors';
+import { NO_MIRROR, type Mirror } from '$lib/pattern/editing/mirrorStitches';
 import type { PatternColor, Stitch } from '$lib/pattern/pattern';
 
 /**
  * What the user draws in the pattern.
  * @property color The color of the stitches, as #RRGGBB.
+ * @property mirror The directions in which the drawing is reflected.
  * @property stitch The type of the stitches.
  */
 export class Pencil {
+    mirror = $state.raw<Mirror>(NO_MIRROR);
     stitch = $state<Stitch>('cross');
 
     #pickedColor = $state<string>();
@@ -55,8 +58,9 @@ export class Pencil {
         }
     }
 
-    /** Selects the default stitch and color. */
+    /** Selects the default stitch and color, without any mirror. */
     reset(): void {
+        this.mirror = NO_MIRROR;
         this.stitch = 'cross';
         this.#pickedColor = undefined;
     }

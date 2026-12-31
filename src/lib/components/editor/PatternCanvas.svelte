@@ -1,4 +1,5 @@
 <script lang="ts">
+    import MirrorOverlay from './MirrorOverlay.svelte';
     import RulerOverlay from './RulerOverlay.svelte';
     import SelectionMarquee from './SelectionMarquee.svelte';
     import type { Editor } from '$lib/editor/editor.svelte';
@@ -118,7 +119,10 @@
     <SelectionMarquee area={currentTool.area} {view} />
 {/if}
 
-<!-- It stays visible while the right button moves the pattern. -->
+<!-- They stay visible while the right button moves the pattern. -->
+{#if editor.tool.mirror}
+    <MirrorOverlay mirror={editor.tool.mirror} size={pattern} {view} />
+{/if}
 {#if editor.tool.measure}
     <RulerOverlay measure={editor.tool.measure} {view} />
 {/if}

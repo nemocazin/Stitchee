@@ -1,0 +1,31 @@
+<script lang="ts">
+    import type { Snippet } from 'svelte';
+    import { Button } from '$lib/components/ui/button';
+
+    /**
+     * @property children The icon of the button.
+     * @property isPressed True if what the button controls is active.
+     * @property label The description of the button, shown when it is hovered.
+     * @property onClick Called when the button is clicked.
+     */
+    type Props = {
+        children: Snippet;
+        isPressed: boolean;
+        label: string;
+        onClick: () => void;
+    };
+
+    const { children, isPressed, label, onClick }: Props = $props();
+</script>
+
+<Button
+    variant="ghost"
+    size="icon"
+    class="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+    aria-label={label}
+    aria-pressed={isPressed}
+    title={label}
+    onclick={onClick}
+>
+    {@render children()}
+</Button>

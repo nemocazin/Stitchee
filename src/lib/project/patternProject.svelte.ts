@@ -137,13 +137,13 @@ export class PatternProject {
     }
 
     /**
-     * Draws in some cells with the pencil.
+     * Draws in some cells with the pencil, and in their reflections if it has a mirror.
      * @param cells The positions of the cells.
      * @param group Identifies the changes to undo together. They must contain all the cells of the previous ones.
      */
     draw(cells: number[], group: symbol): void {
-        const { color, stitch } = this.pencil;
-        this.history.edit(pattern => createDrawEdit(pattern, cells, stitch, color), group);
+        const { color, mirror, stitch } = this.pencil;
+        this.history.edit(pattern => createDrawEdit(pattern, cells, stitch, color, mirror), group);
     }
 
     /**
