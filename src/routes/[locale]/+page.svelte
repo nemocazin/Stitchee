@@ -50,7 +50,6 @@
 >
     <AppSidebar
         isVisible={isSidebarVisible}
-        pattern={project.pattern}
         settings={project.settings}
         onHide={hideSidebar}
         onSettingsChange={change => {

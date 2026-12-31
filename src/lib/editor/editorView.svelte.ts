@@ -1,5 +1,6 @@
 import type { Point, ZoomDirection } from './editorTypes';
-import type { Pattern } from '$lib/pattern/pattern';
+import { clamp } from '$lib/clamp';
+import type { PatternSize } from '$lib/pattern/creation/patternSize';
 
 /** Space kept around the pattern when it is fitted to the view, in pixels. */
 const MARGIN = 40;
@@ -14,20 +15,6 @@ const ZOOM_STEP = 1.25;
 
 /** Whatever the size of the pattern, stitches can always be enlarged to this size, in pixels. */
 const MAX_CELL = 40;
-
-/** Number of cells of a pattern on each side. */
-type PatternSize = Pick<Pattern, 'columns' | 'rows'>;
-
-/**
- * Keeps a value between two limits.
- * @param value The value to limit.
- * @param min The lowest value allowed.
- * @param max The highest value allowed.
- * @returns The limited value.
- */
-function clamp(value: number, min: number, max: number): number {
-    return Math.min(max, Math.max(min, value));
-}
 
 /**
  * Limits the position of the pattern, so that a part of it always stays in the view.

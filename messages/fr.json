@@ -9,6 +9,8 @@
     "import_hint": "ou clique pour en choisir une. PNG ou JPG",
     "import_replace": "Dépose ou clique pour remplacer",
     "resolution": "Résolution",
+    "resolution_width": "Largeur, en points",
+    "resolution_height": "Hauteur, en points",
     "max_colors": "Couleurs max.",
     "shape": "Forme",
     "shape_circle": "Cercle",
@@ -84,8 +86,6 @@
     "error_too_large_title": "Cette image est trop grande",
     "error_too_large_description": "« {name} » dépasse 100 mégapixels ou 16 384 pixels sur un côté. Réduis sa taille, puis importe-la à nouveau.",
     "error_close": "OK",
-    "resolution_blank_size": "{size} × {size}",
-    "resolution_size": "{columns} × {rows} points",
     "colors_stitch": "1 point",
     "colors_empty": "Les couleurs du motif seront listées ici.",
     "error_out_of_memory": "Ce motif est trop grand pour être affiché. Baisse la résolution."

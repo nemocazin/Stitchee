@@ -1,5 +1,6 @@
 import { getCellBounds } from '../cellBounds';
 import { EMPTY_CELL, isInsideShape, type Pattern } from '../pattern';
+import { clamp } from '$lib/clamp';
 
 /**
  * Stitches copied from a pattern: the smallest rectangle that contains them.
@@ -49,8 +50,8 @@ export function placeClip(pattern: Pattern, clip: StitchClip, cell: number): Cli
     const left = cell % pattern.columns;
     const top = Math.floor(cell / pattern.columns);
     return {
-        left: Math.max(0, Math.min(left, pattern.columns - clip.columns)),
-        top: Math.max(0, Math.min(top, pattern.rows - clip.rows)),
+        left: clamp(left, 0, pattern.columns - clip.columns),
+        top: clamp(top, 0, pattern.rows - clip.rows),
     };
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { clamp } from '$lib/clamp';
     import { fromHsv, type HsvColor } from '$lib/color/hsv';
     import { toHex } from '$lib/color/color';
     import { m } from '$lib/generated/paraglide/messages.js';
@@ -37,8 +38,8 @@
      */
     function select(saturation: number, brightness: number): void {
         onChange({
-            brightness: Math.min(1, Math.max(0, brightness)),
-            saturation: Math.min(1, Math.max(0, saturation)),
+            brightness: clamp(brightness, 0, 1),
+            saturation: clamp(saturation, 0, 1),
         });
     }
 
