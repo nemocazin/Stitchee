@@ -11,9 +11,11 @@ import {
     createEraseEdit,
     createFillEdit,
     createPaletteEdit,
+    createPasteEdit,
     createStitchEdit,
 } from '$lib/pattern/editing/createEdits';
 import { recolorPattern } from '$lib/pattern/editing/recolorPattern';
+import { copyStitches, listPastedCells, placeClip, type StitchClip } from '$lib/pattern/editing/stitchClip';
 import { EMPTY_CELL, type Pattern, type PatternColor, type PatternShape, type Stitch } from '$lib/pattern/pattern';
 
 /**
@@ -56,6 +58,7 @@ function isPatternChanged(oldSettings: PatternSettings, newSettings: PatternSett
 
 /**
  * The pattern of the user: it is blank or created from an image, then edited by hand.
+ * @property canPaste True if some stitches have been copied.
  * @property error The reason why the pattern cannot be created, if any.
  * @property history The edits of the pattern.
  * @property pattern The current pattern, or undefined if it cannot be created.
@@ -81,6 +84,9 @@ export class PatternProject {
     readonly pencil = new Pencil(() => this.pattern?.palette ?? []);
     readonly selection = new StitchSelection(() => this.pattern);
 
+    // Copied stitches. They are kept when the pattern is created again, so they can be pasted in another one.
+    #clip: StitchClip | undefined;
+
     // Colors chosen by the user, by original color. They are applied again each time the pattern is created.
     readonly #newColors = new SvelteMap<string, string>();
 
@@ -91,6 +97,10 @@ export class PatternProject {
     /** Creates a project with a blank pattern. */
     constructor() {
         this.#createPattern();
+    }
+
+    get canPaste(): boolean {
+        return this.#clip !== undefined;
     }
 
     get settings(): PatternSettings {
@@ -219,6 +229,33 @@ export class PatternProject {
     eraseSelection(): void {
         this.history.edit(pattern => createEraseEdit(pattern, this.selection.cells));
         this.selection.clear();
+    }
+
+    /** Copies the selected stitches. Without any, the previous copy is kept. */
+    copySelection(): void {
+        const { cells } = this.selection;
+        if (this.pattern && cells.length > 0) {
+            this.#clip = copyStitches(this.pattern, cells);
+        }
+    }
+
+    /** Copies the selected stitches, then removes them. */
+    cutSelection(): void {
+        this.copySelection();
+        this.eraseSelection();
+    }
+
+    /**
+     * Pastes the copied stitches, then selects them.
+     * @param cell The position of the cell that receives their top left corner.
+     */
+    paste(cell: number): void {
+        const clip = this.#clip;
+        if (this.pattern && clip) {
+            const placement = placeClip(this.pattern, clip, cell);
+            this.history.edit(pattern => createPasteEdit(pattern, clip, placement));
+            this.selection.selectCells(listPastedCells(this.pattern, clip, placement));
+        }
     }
 
     /**

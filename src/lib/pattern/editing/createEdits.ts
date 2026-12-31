@@ -1,4 +1,5 @@
 import type { CellChange, CellContent, PatternEdit } from './patternEdit';
+import { listPastedCells, type ClipPlacement, type StitchClip } from './stitchClip';
 import { EMPTY_CELL, getStitchCode, isInsideShape, type Pattern, type PatternColor, type Stitch } from '../pattern';
 
 /** Above this number of cells, an edit keeps both patterns instead of describing each cell. */
@@ -9,14 +10,14 @@ const MAX_CELL_CHANGES = 50_000;
  * @param pattern The pattern to edit.
  * @param cells The positions of the cells.
  * @param palette The palette to use, whose counts are not updated yet.
- * @param change Gives the new content of a cell from its old one.
+ * @param change Gives the new content of a cell from its old one and its position.
  * @returns The edit, or undefined if it would not change anything.
  */
 function createCellEdit(
     pattern: Pattern,
     cells: number[],
     palette: PatternColor[],
-    change: (oldContent: CellContent) => CellContent,
+    change: (oldContent: CellContent, cell: number) => CellContent,
 ): PatternEdit | undefined {
     const newPalette = palette.map(color => ({ ...color }));
 
@@ -51,7 +52,7 @@ function createCellEdit(
             colorIndex: pattern.colorIndexes[cell] ?? 0,
             stitchCode: pattern.stitchCodes[cell] ?? EMPTY_CELL,
         };
-        const newContent = change(oldContent);
+        const newContent = change(oldContent, cell);
         if (newContent.colorIndex !== oldContent.colorIndex || newContent.stitchCode !== oldContent.stitchCode) {
             updateCount(oldContent, -1);
             updateCount(newContent, 1);
@@ -200,6 +201,44 @@ export function createFillEdit(pattern: Pattern, stitch: Stitch, hex: string): P
     // The other colors keep their position, without any stitch.
     const newPalette = palette.map(color => ({ ...color, count: 0 })).with(colorIndex, { count, hex });
     return { newPattern: { ...pattern, colorIndexes, palette: newPalette, stitchCodes }, oldPattern: pattern };
+}
+
+/**
+ * Creates an edit that pastes copied stitches. The cells that are empty in the copy do not change.
+ * @param pattern The pattern to edit.
+ * @param clip The copied stitches.
+ * @param placement Where to paste the stitches.
+ * @returns The edit, or undefined if it would not change anything.
+ */
+export function createPasteEdit(pattern: Pattern, clip: StitchClip, placement: ClipPlacement): PatternEdit | undefined {
+    const { columns } = pattern;
+    const cells = listPastedCells(pattern, clip, placement);
+
+    /**
+     * Finds the copied stitch to paste in a cell.
+     * @param cell The position of the cell in the pattern.
+     * @returns The position of the stitch in the copy.
+     */
+    function getClipPosition(cell: number): number {
+        return (Math.floor(cell / columns) - placement.top) * clip.columns + (cell % columns) - placement.left;
+    }
+
+    // The colors have other positions in the palette of the pattern. Only the ones that are pasted are added.
+    let { palette } = pattern;
+    const newColorIndexes = new Map<number, number>();
+    for (const clipIndex of new Set(cells.map(cell => clip.colorIndexes[getClipPosition(cell)] ?? 0))) {
+        const color = findOrAddColor(palette, clip.palette[clipIndex]?.hex ?? '#000000');
+        newColorIndexes.set(clipIndex, color.colorIndex);
+        palette = color.palette;
+    }
+
+    return createCellEdit(pattern, cells, palette, (_oldContent, cell) => {
+        const position = getClipPosition(cell);
+        return {
+            colorIndex: newColorIndexes.get(clip.colorIndexes[position] ?? 0) ?? 0,
+            stitchCode: clip.stitchCodes[position] ?? EMPTY_CELL,
+        };
+    });
 }
 
 /**
