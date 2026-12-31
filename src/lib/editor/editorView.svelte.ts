@@ -1,5 +1,6 @@
 import type { Point, ZoomDirection } from './editorTypes';
 import { clamp } from '$lib/clamp';
+import { getCell } from '$lib/pattern/cellPosition';
 import type { PatternSize } from '$lib/pattern/creation/patternSize';
 
 /** Space kept around the pattern when it is fitted to the view, in pixels. */
@@ -109,7 +110,7 @@ export class EditorView {
         if (column < 0 || column >= columns || row < 0 || row >= rows) {
             return undefined;
         }
-        return row * columns + column;
+        return getCell({ column, row }, columns);
     }
 
     /**
@@ -122,7 +123,7 @@ export class EditorView {
         const { columns, rows } = this.#getPattern() ?? { columns: 1, rows: 1 };
         const column = clamp(Math.floor((x - this.origin.x) / this.cell), 0, columns - 1);
         const row = clamp(Math.floor((y - this.origin.y) / this.cell), 0, rows - 1);
-        return row * columns + column;
+        return getCell({ column, row }, columns);
     }
 
     /** Shows the whole pattern at the center of the view. */

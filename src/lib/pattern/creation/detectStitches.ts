@@ -1,3 +1,4 @@
+import { getCell } from '../cellPosition';
 import type { Stitch } from '../pattern';
 import { VALUES_PER_PIXEL } from './pixels';
 import { createStitchTemplates, type StitchTemplate } from './stitchTemplates';
@@ -178,7 +179,7 @@ export function detectStitches(image: ImageData, detail: number): Map<number, De
                 continue;
             }
 
-            const cell = row * columns + column;
+            const cell = getCell({ column, row }, columns);
             if (shape.size < detail ** 2 * MIN_COVERAGE) {
                 detectedStitches.set(cell, { color: WHITE, stitch: undefined });
                 continue;

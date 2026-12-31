@@ -6,16 +6,10 @@ import { StitchSelection } from './stitchSelection.svelte';
 import { createBlankPattern } from '$lib/pattern/creation/createBlankPattern';
 import { createPattern, type PatternError } from '$lib/pattern/creation/createPattern';
 import { getDefaultResolution } from '$lib/pattern/creation/patternSize';
-import {
-    createCellColorEdit,
-    createColorFillEdit,
-    createDrawEdit,
-    createEraseEdit,
-    createFillEdit,
-    createPaletteEdit,
-    createPasteEdit,
-    createStitchEdit,
-} from '$lib/pattern/editing/createEdits';
+import { createCellColorEdit, createDrawEdit, createEraseEdit, createStitchEdit } from '$lib/pattern/editing/drawEdits';
+import { createColorFillEdit, createFillEdit } from '$lib/pattern/editing/fillEdits';
+import { createPaletteEdit } from '$lib/pattern/editing/paletteEdit';
+import { createPasteEdit } from '$lib/pattern/editing/pasteEdit';
 import { recolorPattern } from '$lib/pattern/editing/recolorPattern';
 import { copyStitches, listPastedCells, placeClip, type StitchClip } from '$lib/pattern/editing/stitchClip';
 import { EMPTY_CELL, type Pattern, type PatternColor, type Stitch } from '$lib/pattern/pattern';

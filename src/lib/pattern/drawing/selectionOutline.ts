@@ -1,5 +1,6 @@
 import type { PatternView } from './patternView';
 import { getCellBounds } from '../cellBounds';
+import { getCellPosition } from '../cellPosition';
 
 // The outline is black with white borders, to be visible on any color.
 const OUTLINE_COLOR = '#000000';
@@ -45,9 +46,8 @@ export function createSelectionOutline(cells: number[], columns: number): Path2D
     const stride = width + 2;
     const mask = new Uint8Array(stride * (height + 2));
     for (const cell of cells) {
-        const column = (cell % columns) - left;
-        const row = Math.floor(cell / columns) - top;
-        mask[(row + 1) * stride + column + 1] = 1;
+        const { column, row } = getCellPosition(cell, columns);
+        mask[(row - top + 1) * stride + column - left + 1] = 1;
     }
 
     // Horizontal lines, between two cells of which only one is selected.

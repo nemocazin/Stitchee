@@ -8,8 +8,8 @@
     import { getSettingsSize, getSizeLimits, resizeSide, type PatternSettings } from '$lib/project/patternSettings';
 
     // Limits of the slider without an image, in stitches. Larger sizes can be typed.
-    const MIN_BLANK_SIZE = 10;
-    const MAX_BLANK_SIZE = 200;
+    const MIN_SLIDER_SIZE = 10;
+    const MAX_SLIDER_SIZE = 200;
 
     /**
      * @property onSettingsChange Called with the settings that are changed.
@@ -27,7 +27,7 @@
     const limits = $derived(getSizeLimits(settings));
 
     // A typed size can be out of the limits of the slider.
-    const blankSize = $derived(clamp(Math.max(size.columns, size.rows), MIN_BLANK_SIZE, MAX_BLANK_SIZE));
+    const blankSize = $derived(clamp(Math.max(size.columns, size.rows), MIN_SLIDER_SIZE, MAX_SLIDER_SIZE));
 
     /**
      * Changes the resolution of the image.
@@ -79,8 +79,8 @@
         <Slider
             type="single"
             bind:value={() => blankSize, handleBlankSizeChange}
-            min={MIN_BLANK_SIZE}
-            max={MAX_BLANK_SIZE}
+            min={MIN_SLIDER_SIZE}
+            max={MAX_SLIDER_SIZE}
             step={1}
             aria-label={m.resolution()}
         />
