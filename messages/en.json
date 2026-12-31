@@ -111,6 +111,7 @@
     "error_too_large_description": "\"{name}\" is over 100 megapixels or 16,384 pixels on one side. Reduce its size, then import it again.",
     "error_close": "OK",
     "colors_stitch": "1 stitch",
+    "colors_dmc": "DMC {number}",
     "colors_empty": "The colors of the pattern will be listed here.",
     "error_out_of_memory": "This pattern is too large to be displayed. Lower the resolution."
 }

@@ -26,6 +26,15 @@ describe('Colors', () => {
         await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
     });
 
+    it('should show the closest DMC thread of each color', async () => {
+        await renderPage();
+        await page
+            .getByLabelText('Drop an image here')
+            .upload(await createImageFile('flag.png', 200, ['black', 'white']));
+        await expect.element(page.getByRole('listitem').filter({ hasText: '#000000' })).toHaveTextContent('DMC 310');
+        await expect.element(page.getByRole('listitem').filter({ hasText: '#FFFFFF' })).toHaveTextContent('DMC B5200');
+    });
+
     it('should copy a color from another one', async () => {
         await renderPage();
         await page.getByLabelText('Drop an image here').upload(await createImageFile('flag.png', 200, ['red', 'blue']));
