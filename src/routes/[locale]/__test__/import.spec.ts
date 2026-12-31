@@ -13,7 +13,7 @@ describe('Import', () => {
         await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
 
         // Move the slider of the resolution to its maximum.
-        await page.getByRole('slider').first().click();
+        page.getByRole('slider').first().element().focus();
         await userEvent.keyboard('{End}');
         await expectSize(200, 100);
     });

@@ -27,7 +27,7 @@ describe('Settings', () => {
         expect(page.getByRole('listitem').elements()).toHaveLength(6);
 
         // Move the slider of the colors to its minimum.
-        await page.getByRole('slider').last().click();
+        page.getByRole('slider').last().element().focus();
         await userEvent.keyboard('{Home}');
         await expect.poll(() => page.getByRole('listitem').elements().length).toBe(2);
     });
