@@ -1,5 +1,6 @@
 <script lang="ts">
     import ColorSwatch from './ColorSwatch.svelte';
+    import { findDmcNumber } from '$lib/color/dmc/findDmcNumber';
     import { Button } from '$lib/components/ui/button';
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import { m } from '$lib/generated/paraglide/messages.js';
@@ -152,8 +153,13 @@
                                 handlePickerChange(indexes, isOpen);
                             }}
                         />
-                        <span class="flex-1 text-sm font-medium tabular-nums">{hex}</span>
-                        <span class="text-xs text-muted-foreground tabular-nums">
+                        <span class="flex flex-1 flex-col whitespace-nowrap tabular-nums">
+                            <span class="text-sm font-medium">{hex}</span>
+                            <span class="text-xs text-muted-foreground">
+                                {m.colors_dmc({ number: findDmcNumber(hex) })}
+                            </span>
+                        </span>
+                        <span class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                             {formatStitchCount(count)}
                         </span>
                     </li>

@@ -46,10 +46,11 @@ export function writeTitle(document: jsPDF, text: string, fontSize: number): voi
  * @param text The text.
  * @param x The position of its left side.
  * @param y The position of its baseline.
+ * @param fontSize The size of the text, in points.
  */
-export function writeText(document: jsPDF, text: string, x: number, y: number): void {
+export function writeText(document: jsPDF, text: string, x: number, y: number, fontSize = 9): void {
     document.setFont('helvetica', 'normal');
-    document.setFontSize(9);
+    document.setFontSize(fontSize);
     document.setTextColor(LIGHT_TEXT_COLOR);
     document.text(toPdfText(text), x, y);
 }

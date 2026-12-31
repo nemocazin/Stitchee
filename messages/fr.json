@@ -111,6 +111,7 @@
     "error_too_large_description": "«\u00a0{name}\u00a0» dépasse 100 mégapixels ou 16\u202f384 pixels sur un côté. Réduis sa taille, puis importe-la à nouveau.",
     "error_close": "OK",
     "colors_stitch": "1 point",
+    "colors_dmc": "DMC {number}",
     "colors_empty": "Les couleurs du motif seront listées ici.",
     "error_out_of_memory": "Ce motif est trop grand pour être affiché. Baisse la résolution."
 }
