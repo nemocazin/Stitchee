@@ -5,22 +5,23 @@
     import { m } from '$lib/generated/paraglide/messages.js';
     import { formatNumber } from '$lib/i18n.svelte';
     import type { PatternSize } from '$lib/pattern/creation/patternSize';
-    import { getSettingsSize, getSizeLimits, resizeSide, type PatternSettings } from '$lib/project/patternSettings';
+    import { getSettingsSize, getSizeLimits, resizeSide } from '$lib/project/patternSettings';
+    import type { SettingsDraft } from '$lib/project/settingsDraft.svelte';
 
     // Limits of the slider without an image, in stitches. Larger sizes can be typed.
     const MIN_SLIDER_SIZE = 10;
     const MAX_SLIDER_SIZE = 200;
 
     /**
-     * @property onSettingsChange Called with the settings that are changed.
-     * @property settings The settings of the pattern.
+     * @property draft The settings to show and to change.
      */
     type Props = {
-        onSettingsChange: (change: Partial<PatternSettings>) => void;
-        settings: PatternSettings;
+        draft: SettingsDraft;
     };
 
-    const { onSettingsChange, settings }: Props = $props();
+    const { draft }: Props = $props();
+
+    const { settings } = $derived(draft);
 
     const { image, resolution } = $derived(settings);
     const size = $derived(getSettingsSize(settings));
@@ -34,15 +35,15 @@
      * @param newResolution The resolution, from 0 to 100.
      */
     function handleResolutionChange(newResolution: number): void {
-        onSettingsChange({ resolution: newResolution });
+        draft.applyLater({ resolution: newResolution });
     }
 
     /**
-     * Gives the same size to both sides of the blank pattern.
+     * Gives the same size to both sides of the blank pattern, which is fast enough to follow the slider.
      * @param newSize The number of stitches on each side.
      */
     function handleBlankSizeChange(newSize: number): void {
-        onSettingsChange({ blankColumns: newSize, blankRows: newSize });
+        draft.apply({ blankColumns: newSize, blankRows: newSize });
     }
 
     /**
@@ -51,7 +52,7 @@
      * @param count The number of stitches.
      */
     function handleSideChange(side: keyof PatternSize, count: number): void {
-        onSettingsChange(resizeSide(settings, side, count));
+        draft.apply(resizeSide(settings, side, count));
     }
 </script>
 
