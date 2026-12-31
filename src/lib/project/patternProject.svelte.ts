@@ -1,7 +1,8 @@
-import { SvelteMap } from 'svelte/reactivity';
 import { EditHistory } from './editHistory.svelte';
 import { Pencil } from './pencil.svelte';
 import { DEFAULT_SETTINGS, getSettingsSize, isPatternChanged, type PatternSettings } from './patternSettings';
+import { Recoloring } from './recoloring';
+import { StitchClipboard } from './stitchClipboard';
 import { StitchSelection } from './stitchSelection.svelte';
 import { createBlankPattern } from '$lib/pattern/creation/createBlankPattern';
 import { createPattern, type PatternError } from '$lib/pattern/creation/createPattern';
@@ -9,14 +10,11 @@ import { getDefaultResolution } from '$lib/pattern/creation/patternSize';
 import { createCellColorEdit, createDrawEdit, createEraseEdit, createStitchEdit } from '$lib/pattern/editing/drawEdits';
 import { createColorFillEdit, createFillEdit } from '$lib/pattern/editing/fillEdits';
 import { createPaletteEdit } from '$lib/pattern/editing/paletteEdit';
-import { createPasteEdit } from '$lib/pattern/editing/pasteEdit';
-import { recolorPattern } from '$lib/pattern/editing/recolorPattern';
-import { copyStitches, listPastedCells, placeClip, type StitchClip } from '$lib/pattern/editing/stitchClip';
-import { EMPTY_CELL, type Pattern, type PatternColor, type Stitch } from '$lib/pattern/pattern';
+import { EMPTY_CELL, type Pattern, type Stitch } from '$lib/pattern/pattern';
 
 /**
  * The pattern of the user: it is blank or created from an image, then edited by hand.
- * @property canPaste True if some stitches have been copied.
+ * @property clipboard The copied stitches.
  * @property error The reason why the pattern cannot be created, if any.
  * @property history The edits of the pattern.
  * @property pattern The current pattern, or undefined if it cannot be created.
@@ -34,24 +32,14 @@ export class PatternProject {
     readonly pattern = $derived(this.history.pattern);
     readonly pencil = new Pencil(() => this.pattern?.palette ?? []);
     readonly selection = new StitchSelection(() => this.pattern);
+    readonly clipboard = new StitchClipboard(this.history, this.selection);
 
-    // Copied stitches. They are kept when the pattern is created again, so they can be pasted in another one.
-    #clip: StitchClip | undefined;
-
-    // Colors chosen by the user, by original color. They are applied again each time the pattern is created.
-    readonly #newColors = new SvelteMap<string, string>();
-
-    // Palette of the created pattern, before and after the colors of the user are applied.
-    #originalPalette: PatternColor[] = [];
-    #initialPalette: PatternColor[] = [];
+    // The colors of the image that the user has replaced.
+    readonly #recoloring = new Recoloring();
 
     /** Creates a project with a blank pattern. */
     constructor() {
         this.#createPattern();
-    }
-
-    get canPaste(): boolean {
-        return this.#clip !== undefined;
     }
 
     get settings(): PatternSettings {
@@ -182,31 +170,10 @@ export class PatternProject {
         this.selection.clear();
     }
 
-    /** Copies the selected stitches. Without any, the previous copy is kept. */
-    copySelection(): void {
-        const { cells } = this.selection;
-        if (this.pattern && cells.length > 0) {
-            this.#clip = copyStitches(this.pattern, cells);
-        }
-    }
-
     /** Copies the selected stitches, then removes them. */
     cutSelection(): void {
-        this.copySelection();
+        this.clipboard.copy();
         this.eraseSelection();
-    }
-
-    /**
-     * Pastes the copied stitches, then selects them.
-     * @param cell The position of the cell that receives their top left corner.
-     */
-    paste(cell: number): void {
-        const clip = this.#clip;
-        if (this.pattern && clip) {
-            const placement = placeClip(this.pattern, clip, cell);
-            this.history.edit(pattern => createPasteEdit(pattern, clip, placement));
-            this.selection.selectCells(listPastedCells(this.pattern, clip, placement));
-        }
     }
 
     /**
@@ -219,25 +186,15 @@ export class PatternProject {
 
         if (change.image) {
             this.#settings = { ...this.#settings, resolution: getDefaultResolution(change.image) };
-            this.#newColors.clear();
+            this.#recoloring.clear();
             this.pencil.reset();
 
             // Free the memory of the previous image, now that it is no longer used.
             previousImage?.close();
         } else {
-            this.#saveNewColors();
+            this.#recoloring.save(this.pattern?.palette ?? []);
         }
         this.#createPattern();
-    }
-
-    /** Remembers the colors of the palette that the user has changed since the pattern was created. */
-    #saveNewColors(): void {
-        for (const [index, { hex: originalHex }] of this.#originalPalette.entries()) {
-            const hex = this.pattern?.palette[index]?.hex;
-            if (hex !== undefined && hex !== this.#initialPalette[index]?.hex) {
-                this.#newColors.set(originalHex, hex);
-            }
-        }
     }
 
     /** Creates the pattern from the settings, and starts a new history. */
@@ -245,12 +202,10 @@ export class PatternProject {
         const { image, maxColors, resolution, shape } = this.#settings;
         let pattern: Pattern | undefined;
         this.#error = undefined;
-        this.#originalPalette = [];
         if (image) {
             createPattern(image, resolution, shape, maxColors).match(
                 originalPattern => {
-                    this.#originalPalette = originalPattern.palette;
-                    pattern = recolorPattern(originalPattern, this.#newColors);
+                    pattern = this.#recoloring.apply(originalPattern);
                 },
                 error => {
                     this.#error = error;
@@ -260,7 +215,6 @@ export class PatternProject {
             pattern = createBlankPattern(getSettingsSize(this.#settings), shape);
         }
 
-        this.#initialPalette = pattern?.palette ?? [];
         this.selection.clear();
         this.history.reset(pattern);
     }

@@ -16,7 +16,7 @@ function redo(_editor: Editor, project: PatternProject): void {
 /** What the keys do with Ctrl, or Cmd on macOS. */
 const COMMANDS: Partial<Record<string, Command>> = {
     c: (_editor, project) => {
-        project.copySelection();
+        project.clipboard.copy();
     },
     'shift+z': redo,
     v: editor => {

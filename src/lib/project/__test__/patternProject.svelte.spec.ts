@@ -74,8 +74,8 @@ describe('PatternProject', () => {
     });
 
     it('should copy, cut and paste the selected stitches', () => {
-        project.copySelection();
-        expect(project.canPaste).toBe(false);
+        project.clipboard.copy();
+        expect(project.clipboard.isEmpty).toBe(true);
 
         // Two red stitches and a blue one, pasted on blue stitches only.
         project.selection.select({ end: 10, isAdding: false, start: 8 });
@@ -84,7 +84,7 @@ describe('PatternProject', () => {
         expect(project.selection.cells).toEqual([]);
 
         // They stay in the pattern, even if the pointer is in a corner.
-        project.paste(199);
+        project.clipboard.paste(199);
         expect(project.selection.cells).toEqual([197, 198, 199]);
         expect(listColors()).toEqual({ '#0000FF': 97, '#FF0000': 100 });
 
@@ -97,9 +97,9 @@ describe('PatternProject', () => {
 
     it('should paste the stitches in another pattern', () => {
         project.selection.select({ end: 1, isAdding: false, start: 0 });
-        project.copySelection();
+        project.clipboard.copy();
         project.changeSettings({ image: undefined });
-        project.paste(0);
+        project.clipboard.paste(0);
         expect(project.selection.cells).toEqual([0, 1]);
         expect(listColors()).toEqual({ '#FF0000': 2 });
     });
