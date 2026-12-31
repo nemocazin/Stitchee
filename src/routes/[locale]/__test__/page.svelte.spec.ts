@@ -441,6 +441,28 @@ describe('/+page.svelte', () => {
         await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
     });
 
+    it('should copy, cut and paste with the keyboard', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByRole('radio', { name: 'Draw' }).click();
+        const canvas = page.getByLabelText('Cross stitch pattern');
+        await canvas.click();
+        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await canvas.click();
+
+        await userEvent.keyboard('{Control>}c{/Control}');
+        await canvas.hover({ position: { x: 500, y: 300 } });
+        await userEvent.keyboard('{Control>}v{/Control}');
+        await expect.element(page.getByText('2 stitches', { exact: true })).toBeInTheDocument();
+
+        // The pasted stitch is the selected one.
+        await userEvent.keyboard('{Control>}x{/Control}');
+        await expect.element(page.getByText('1 stitch', { exact: true })).toBeInTheDocument();
+        await canvas.hover({ position: { x: 700, y: 500 } });
+        await userEvent.keyboard('{Control>}v{/Control}');
+        await expect.element(page.getByText('2 stitches', { exact: true })).toBeInTheDocument();
+    });
+
     it('should import a dropped image', async () => {
         render(Page);
         const dataTransfer = new DataTransfer();

@@ -68,6 +68,37 @@ describe('PatternProject', () => {
         expect(blankProject).toMatchObject({ pattern: { columns: 20 }, settings: { maxColors: 5, resolution: 100 } });
     });
 
+    it('should copy, cut and paste the selected stitches', () => {
+        project.copySelection();
+        expect(project.canPaste).toBe(false);
+
+        // Two red stitches and a blue one, pasted on blue stitches only.
+        project.selection.select({ end: 10, isAdding: false, start: 8 });
+        project.cutSelection();
+        expect(listColors()).toEqual({ '#0000FF': 99, '#FF0000': 98 });
+        expect(project.selection.cells).toEqual([]);
+
+        // They stay in the pattern, even if the pointer is in a corner.
+        project.paste(199);
+        expect(project.selection.cells).toEqual([197, 198, 199]);
+        expect(listColors()).toEqual({ '#0000FF': 97, '#FF0000': 100 });
+
+        // Each paste is undone alone.
+        project.history.undo();
+        expect(listColors()).toEqual({ '#0000FF': 99, '#FF0000': 98 });
+        project.history.undo();
+        expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
+    });
+
+    it('should paste the stitches in another pattern', () => {
+        project.selection.select({ end: 1, isAdding: false, start: 0 });
+        project.copySelection();
+        project.changeSettings({ image: undefined });
+        project.paste(0);
+        expect(project.selection.cells).toEqual([0, 1]);
+        expect(listColors()).toEqual({ '#FF0000': 2 });
+    });
+
     it('should undo and redo the edits', () => {
         selectCell(0);
         project.changeSelectedColor('#00FF00');

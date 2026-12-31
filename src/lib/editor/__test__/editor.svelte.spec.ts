@@ -64,6 +64,24 @@ describe('Editor', () => {
         editor.view.height = 180;
     });
 
+    it('should paste from the cell under the pointer, then use the select tool', () => {
+        editor.selectTool('select');
+        drag(createPointer(0, 0), createPointer(2, 2));
+        project.copySelection();
+
+        editor.selectTool('draw');
+        editor.move(createPointer(15, 5));
+        editor.paste();
+        expect(editor.tool.name).toBe('select');
+        expect(project.selection.cells).toEqual([115, 116, 117, 135, 136, 137, 155, 156, 157]);
+        expect(countStitches('#FF0000')).toBe(109);
+
+        // Without the pointer, the middle of the view is used.
+        editor.leave();
+        editor.paste();
+        expect(project.selection.cells).toEqual([110, 111, 112, 130, 131, 132, 150, 151, 152]);
+    });
+
     it('should move the pattern', () => {
         expect(editor.currentTool.cursor).toBe('grab');
         editor.press(createPointer(0, 0), false);

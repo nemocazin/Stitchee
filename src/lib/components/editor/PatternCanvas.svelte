@@ -102,6 +102,9 @@
     onpointermove={event => {
         editor.move(readPointer(event));
     }}
+    onpointerleave={() => {
+        editor.leave();
+    }}
     onpointerup={() => {
         editor.release();
     }}

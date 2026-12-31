@@ -4,6 +4,7 @@
     import PencilOptions from './PencilOptions.svelte';
     import SelectionPanel from './SelectionPanel.svelte';
     import type { Editor } from '$lib/editor/editor.svelte';
+    import { runShortcut } from '$lib/editor/shortcuts';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { PatternError } from '$lib/pattern/creation/createPattern';
     import type { DisplayMode } from '$lib/pattern/pattern';
@@ -32,55 +33,13 @@
     const errorMessages: Record<PatternError, () => string> = {
         outOfMemory: m.error_out_of_memory,
     };
-
-    /**
-     * Checks if the user is typing in a text field, which has its own shortcuts.
-     * @param target The element that has the focus.
-     * @returns True for a text or number field.
-     */
-    function isTextField(target: EventTarget | null): boolean {
-        return target instanceof HTMLInputElement && target.type !== 'range';
-    }
-
-    /**
-     * Checks if a dialog or an alert covers the pattern.
-     * @details The popovers are not modal, so the shortcuts still work with them.
-     * @returns True if one is open.
-     */
-    function isModalOpen(): boolean {
-        return document.querySelector('[aria-modal="true"]') !== null;
-    }
-
-    /**
-     * Runs the keyboard shortcuts: undo, redo, delete and clear.
-     * @param event The event of the pressed key.
-     */
-    function handleKeyDown(event: KeyboardEvent): void {
-        if (isModalOpen()) {
-            return;
-        }
-        if (event.key === 'Escape') {
-            editor.clear();
-        }
-        if (isTextField(event.target)) {
-            return;
-        }
-
-        const key = event.key.toLowerCase();
-        const isCommand = event.ctrlKey || event.metaKey;
-        if (isCommand && (key === 'y' || (key === 'z' && event.shiftKey))) {
-            event.preventDefault();
-            project.history.redo();
-        } else if (isCommand && key === 'z') {
-            event.preventDefault();
-            project.history.undo();
-        } else if (key === 'delete' || key === 'backspace') {
-            project.eraseSelection();
-        }
-    }
 </script>
 
-<svelte:window onkeydown={handleKeyDown} />
+<svelte:window
+    onkeydown={event => {
+        runShortcut(event, editor, project);
+    }}
+/>
 
 <main class="flex min-h-0 min-w-0 flex-col">
     <EditorToolbar

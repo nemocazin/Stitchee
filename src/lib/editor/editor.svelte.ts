@@ -1,3 +1,4 @@
+import type { Point } from './editorTypes';
 import { EditorView } from './editorView.svelte';
 import { DrawTool } from './tools/drawTool';
 import type { EditorTool, ToolName, ToolPointer } from './tools/editorTool';
@@ -25,6 +26,9 @@ export class Editor {
     readonly #project: PatternProject;
     #toolName = $state<ToolName>('move');
     #pressedTool = $state.raw<EditorTool>();
+
+    // Last position of the pointer, or undefined if it is not over the view.
+    #pointerPosition: Point | undefined;
 
     readonly tool: EditorTool = $derived.by(
         () => this.tools.find(({ name }) => name === this.#toolName) ?? this.#moveTool,
@@ -71,6 +75,7 @@ export class Editor {
      * @param isRightButton True if the right button is pressed, which always moves the pattern.
      */
     press(pointer: ToolPointer, isRightButton: boolean): void {
+        this.#pointerPosition = pointer.point;
         let { tool } = this;
         if (isRightButton) {
             tool = this.#moveTool;
@@ -84,11 +89,30 @@ export class Editor {
      * @param pointer The state of the pointer.
      */
     move(pointer: ToolPointer): void {
+        this.#pointerPosition = pointer.point;
         if (this.#pressedTool) {
             this.#pressedTool.onMove?.(pointer);
         } else {
             this.tool.onHover?.(pointer);
         }
+    }
+
+    /** Forgets the position of the pointer when it leaves the view. */
+    leave(): void {
+        this.#pointerPosition = undefined;
+    }
+
+    /**
+     * Pastes the copied stitches from the cell under the pointer, or from the middle of the view if the pointer is not over it.
+     * @details The select tool is then used, because the pasted stitches are selected.
+     */
+    paste(): void {
+        if (!this.#project.canPaste || this.#pressedTool) {
+            return;
+        }
+        const { x, y } = this.#pointerPosition ?? { x: this.view.width / 2, y: this.view.height / 2 };
+        this.selectTool('select');
+        this.#project.paste(this.view.getClosestCell(x, y));
     }
 
     /** Stops using the tool. */

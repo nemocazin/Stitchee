@@ -77,6 +77,19 @@ export class StitchSelection {
         this.#anchor = start;
     }
 
+    /**
+     * Selects some stitches instead of the current ones.
+     * @param cells The positions of the stitches, row by row.
+     */
+    selectCells(cells: number[]): void {
+        const mask = new Uint8Array(this.#getPattern()?.stitchCodes.length ?? 0);
+        for (const cell of cells) {
+            mask[cell] = 1;
+        }
+        this.#mask = mask;
+        this.#anchor = cells[0];
+    }
+
     /** Unselects all the stitches. */
     clear(): void {
         this.#mask = undefined;
