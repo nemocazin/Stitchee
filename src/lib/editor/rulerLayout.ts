@@ -1,6 +1,7 @@
 import type { Point } from './editorTypes';
 import type { EditorView } from './editorView.svelte';
 import type { CellPosition, Measure } from './tools/editorTool';
+import { clamp } from '$lib/clamp';
 import type { CellBounds } from '$lib/pattern/cellBounds';
 
 /** The path stays visible when the cells are smaller than this, in pixels. */
@@ -112,7 +113,7 @@ function getVerticalPart({ end, start }: Measure): CellBounds {
  * @returns The closest position in the view.
  */
 function keepInView(position: number, viewSize: number): number {
-    return Math.max(LABEL_MARGIN, Math.min(viewSize - LABEL_MARGIN, position));
+    return clamp(position, LABEL_MARGIN, viewSize - LABEL_MARGIN);
 }
 
 /**

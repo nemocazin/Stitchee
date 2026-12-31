@@ -7,17 +7,13 @@
     import { version } from '$app/environment';
     import ImageDropzone from './ImageDropzone.svelte';
     import OptionsDialog from './OptionsDialog.svelte';
+    import ResolutionSettings from './ResolutionSettings.svelte';
     import ThemeToggle from './ThemeToggle.svelte';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import { Button } from '$lib/components/ui/button';
     import { Slider } from '$lib/components/ui/slider';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import type { Pattern } from '$lib/pattern/pattern';
-    import type { PatternSettings } from '$lib/project/patternProject.svelte';
-
-    // Limits of the slider of the resolution without an image, in stitches.
-    const MIN_BLANK_SIZE = 10;
-    const MAX_BLANK_SIZE = 200;
+    import type { PatternSettings } from '$lib/project/patternSettings';
 
     // Limits of the slider of the colors.
     const MIN_COLORS = 2;
@@ -27,36 +23,18 @@
      * @property isVisible False to hide the sidebar.
      * @property onHide Called when the user wants to hide the sidebar.
      * @property onSettingsChange Called with the settings that are changed.
-     * @property pattern The current pattern, or undefined if it cannot be created.
      * @property settings The settings of the pattern.
      */
     type Props = {
         isVisible: boolean;
         onHide: () => void;
         onSettingsChange: (change: Partial<PatternSettings>) => void;
-        pattern: Pattern | undefined;
         settings: PatternSettings;
     };
 
-    const { isVisible, onHide, onSettingsChange, pattern, settings }: Props = $props();
+    const { isVisible, onHide, onSettingsChange, settings }: Props = $props();
 
-    const { blankSize, fileName, image, maxColors, resolution, shape } = $derived(settings);
-
-    /**
-     * Changes the size of the blank pattern.
-     * @param newBlankSize The number of stitches on each side.
-     */
-    function handleBlankSizeChange(newBlankSize: number): void {
-        onSettingsChange({ blankSize: newBlankSize });
-    }
-
-    /**
-     * Changes the resolution of the image.
-     * @param newResolution The resolution, from 0 to 100.
-     */
-    function handleResolutionChange(newResolution: number): void {
-        onSettingsChange({ resolution: newResolution });
-    }
+    const { fileName, maxColors, shape } = $derived(settings);
 
     /**
      * Changes the maximum number of colors of the pattern.
@@ -105,43 +83,7 @@
                 />
             </section>
 
-            <!-- Resolution -->
-            <section class="flex flex-col gap-4">
-                <div class="flex items-baseline justify-between">
-                    <h2 class="text-sm font-medium">{m.resolution()}</h2>
-                    <span class="text-sm text-muted-foreground tabular-nums">
-                        {#if image}
-                            {resolution}%
-                        {:else}
-                            {m.resolution_blank_size({ size: blankSize })}
-                        {/if}
-                    </span>
-                </div>
-                {#if image}
-                    <Slider
-                        type="single"
-                        bind:value={() => resolution, handleResolutionChange}
-                        min={0}
-                        max={100}
-                        step={1}
-                        aria-label={m.resolution()}
-                    />
-                    {#if pattern}
-                        <p class="text-xs text-muted-foreground tabular-nums">
-                            {m.resolution_size({ columns: pattern.columns, rows: pattern.rows })}
-                        </p>
-                    {/if}
-                {:else}
-                    <Slider
-                        type="single"
-                        bind:value={() => blankSize, handleBlankSizeChange}
-                        min={MIN_BLANK_SIZE}
-                        max={MAX_BLANK_SIZE}
-                        step={1}
-                        aria-label={m.resolution()}
-                    />
-                {/if}
-            </section>
+            <ResolutionSettings {settings} {onSettingsChange} />
 
             <!-- Colors -->
             <section class="flex flex-col gap-4">

@@ -1,9 +1,11 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { EditHistory } from './editHistory.svelte';
 import { Pencil } from './pencil.svelte';
+import { DEFAULT_SETTINGS, getSettingsSize, isPatternChanged, type PatternSettings } from './patternSettings';
 import { StitchSelection } from './stitchSelection.svelte';
 import { createBlankPattern } from '$lib/pattern/creation/createBlankPattern';
-import { createPattern, getDefaultResolution, type PatternError } from '$lib/pattern/creation/createPattern';
+import { createPattern, type PatternError } from '$lib/pattern/creation/createPattern';
+import { getDefaultResolution } from '$lib/pattern/creation/patternSize';
 import {
     createCellColorEdit,
     createColorFillEdit,
@@ -16,45 +18,7 @@ import {
 } from '$lib/pattern/editing/createEdits';
 import { recolorPattern } from '$lib/pattern/editing/recolorPattern';
 import { copyStitches, listPastedCells, placeClip, type StitchClip } from '$lib/pattern/editing/stitchClip';
-import { EMPTY_CELL, type Pattern, type PatternColor, type PatternShape, type Stitch } from '$lib/pattern/pattern';
-
-/**
- * What a pattern is created from.
- * @property blankSize The number of stitches on each side of a blank pattern. It is not used with an image.
- * @property fileName The name of the file of the image, if any.
- * @property image The image to convert, or undefined to start from a blank pattern.
- * @property maxColors The maximum number of colors to keep from the image. It is not used without one.
- * @property resolution The percentage of the pixels of the image to keep on each side. It is not used without one.
- * @property shape The shape of the pattern.
- */
-export type PatternSettings = {
-    blankSize: number;
-    fileName: string | undefined;
-    image: ImageBitmap | undefined;
-    maxColors: number;
-    resolution: number;
-    shape: PatternShape;
-};
-
-/** The settings that change a blank pattern. */
-const BLANK_PATTERN_SETTINGS: (keyof PatternSettings)[] = ['blankSize', 'image', 'shape'];
-
-/** The settings that change a pattern created from an image. */
-const IMAGE_PATTERN_SETTINGS: (keyof PatternSettings)[] = ['image', 'maxColors', 'resolution', 'shape'];
-
-/**
- * Checks if new settings give a different pattern.
- * @param oldSettings The settings of the current pattern.
- * @param newSettings The settings to compare.
- * @returns False if only settings that are not used by the pattern are different.
- */
-function isPatternChanged(oldSettings: PatternSettings, newSettings: PatternSettings): boolean {
-    let usedSettings = BLANK_PATTERN_SETTINGS;
-    if (newSettings.image) {
-        usedSettings = IMAGE_PATTERN_SETTINGS;
-    }
-    return usedSettings.some(name => newSettings[name] !== oldSettings[name]);
-}
+import { EMPTY_CELL, type Pattern, type PatternColor, type Stitch } from '$lib/pattern/pattern';
 
 /**
  * The pattern of the user: it is blank or created from an image, then edited by hand.
@@ -68,14 +32,7 @@ function isPatternChanged(oldSettings: PatternSettings, newSettings: PatternSett
  * @property settings The settings of the pattern.
  */
 export class PatternProject {
-    #settings = $state.raw<PatternSettings>({
-        blankSize: 50,
-        fileName: undefined,
-        image: undefined,
-        maxColors: 20,
-        resolution: 100,
-        shape: 'square',
-    });
+    #settings = $state.raw(DEFAULT_SETTINGS);
     #error = $state.raw<PatternError>();
     #pendingChange = $state.raw<Partial<PatternSettings>>();
 
@@ -291,7 +248,7 @@ export class PatternProject {
 
     /** Creates the pattern from the settings, and starts a new history. */
     #createPattern(): void {
-        const { blankSize, image, maxColors, resolution, shape } = this.#settings;
+        const { image, maxColors, resolution, shape } = this.#settings;
         let pattern: Pattern | undefined;
         this.#error = undefined;
         this.#originalPalette = [];
@@ -306,7 +263,7 @@ export class PatternProject {
                 },
             );
         } else {
-            pattern = createBlankPattern(blankSize, shape);
+            pattern = createBlankPattern(getSettingsSize(this.#settings), shape);
         }
 
         this.#initialPalette = pattern?.palette ?? [];

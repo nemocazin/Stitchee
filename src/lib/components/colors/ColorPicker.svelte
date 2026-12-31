@@ -2,6 +2,7 @@
     import PipetteIcon from '@lucide/svelte/icons/pipette';
     import { untrack } from 'svelte';
     import ShadeArea from './ShadeArea.svelte';
+    import { clamp } from '$lib/clamp';
     import { Button } from '$lib/components/ui/button';
     import { Input } from '$lib/components/ui/input';
     import { parseHex, toHex } from '$lib/color/color';
@@ -94,7 +95,7 @@
     function handleChannelInput(event: InputEvent, shift: number): void {
         const value = event.currentTarget.valueAsNumber;
         if (!Number.isNaN(value)) {
-            const channel = Math.min(255, Math.max(0, Math.round(value)));
+            const channel = clamp(Math.round(value), 0, 255);
             setRgb((rgb & ~(0xff << shift)) | (channel << shift));
         }
     }

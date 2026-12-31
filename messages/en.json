@@ -9,6 +9,8 @@
     "import_hint": "or click to browse. PNG or JPG",
     "import_replace": "Drop or click to replace",
     "resolution": "Resolution",
+    "resolution_width": "Width, in stitches",
+    "resolution_height": "Height, in stitches",
     "max_colors": "Max colors",
     "shape": "Shape",
     "shape_circle": "Circle",
@@ -84,8 +86,6 @@
     "error_too_large_title": "This image is too large",
     "error_too_large_description": "\"{name}\" is over 100 megapixels or 16,384 pixels on one side. Reduce its size, then import it again.",
     "error_close": "OK",
-    "resolution_blank_size": "{size} × {size}",
-    "resolution_size": "{columns} × {rows} stitches",
     "colors_stitch": "1 stitch",
     "colors_empty": "The colors of the pattern will be listed here.",
     "error_out_of_memory": "This pattern is too large to be displayed. Lower the resolution."

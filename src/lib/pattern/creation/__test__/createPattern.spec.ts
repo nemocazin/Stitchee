@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPattern, getDefaultResolution } from '../createPattern';
+import { createPattern } from '../createPattern';
 import { EMPTY_CELL, STITCHES, type Pattern, type PatternShape, type Stitch } from '../../pattern';
 
 /** RGBA values of a pixel, from 0 to 255. */
@@ -212,12 +212,5 @@ describe('createPattern', () => {
             expect(farthestCorner).toBeLessThanOrEqual(size / 2);
             expect(palette).toHaveLength(1);
         }
-    });
-});
-
-describe('getDefaultResolution', () => {
-    it('should keep small images as they are and reduce large ones', async () => {
-        expect(getDefaultResolution(await createImage(32, 32, () => RED))).toBe(100);
-        expect(getDefaultResolution(await createImage(400, 100, () => RED))).toBe(30);
     });
 });

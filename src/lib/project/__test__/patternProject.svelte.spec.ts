@@ -43,10 +43,15 @@ describe('PatternProject', () => {
 
     it('should start with a blank pattern, which follows the settings', () => {
         const blankProject = new PatternProject();
-        expect(blankProject.settings).toMatchObject({ blankSize: 50, image: undefined, maxColors: 20 });
+        expect(blankProject.settings).toMatchObject({
+            blankColumns: 50,
+            blankRows: 50,
+            image: undefined,
+            maxColors: 20,
+        });
         expect(blankProject.pattern).toMatchObject({ columns: 50, palette: [], rows: 50 });
 
-        blankProject.changeSettings({ blankSize: 40, shape: 'circle' });
+        blankProject.changeSettings({ blankColumns: 40, blankRows: 40, shape: 'circle' });
         expect(blankProject.pattern).toMatchObject({ columns: 40, rows: 40, shape: 'circle' });
     });
 
@@ -58,8 +63,8 @@ describe('PatternProject', () => {
         expect(blankProject).toMatchObject({ pendingChange: undefined, settings: { maxColors: 5 } });
         expect(blankProject.pattern?.palette).toEqual([{ count: 1, hex: '#000000' }]);
 
-        blankProject.changeSettings({ blankSize: 40 });
-        expect(blankProject.pendingChange).toEqual({ blankSize: 40 });
+        blankProject.changeSettings({ blankColumns: 40 });
+        expect(blankProject.pendingChange).toEqual({ blankColumns: 40 });
         blankProject.cancelChange();
 
         // The number of colors is used by the next import.

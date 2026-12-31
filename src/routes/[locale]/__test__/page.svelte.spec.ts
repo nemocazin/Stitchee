@@ -37,6 +37,16 @@ function readCenterColor(): number[] {
     return Array.from(pixel?.data ?? []).slice(0, 3);
 }
 
+/**
+ * Checks the size displayed under the slider of the resolution.
+ * @param columns The expected number of columns.
+ * @param rows The expected number of rows.
+ */
+async function expectSize(columns: number, rows: number): Promise<void> {
+    await expect.element(page.getByLabelText('Width, in stitches')).toHaveValue(columns);
+    await expect.element(page.getByLabelText('Height, in stitches')).toHaveValue(rows);
+}
+
 describe('/+page.svelte', () => {
     it('should start with a blank pattern and the default settings', async () => {
         render(Page);
@@ -44,7 +54,7 @@ describe('/+page.svelte', () => {
         await expect.element(page.getByRole('heading', { level: 1, name: 'Stitchee' })).toBeInTheDocument();
         await expect.element(page.getByRole('button', { name: 'Export pattern' })).toBeInTheDocument();
         await expect.element(page.getByLabelText('Cross stitch pattern')).toBeInTheDocument();
-        await expect.element(page.getByText('50 × 50')).toBeInTheDocument();
+        await expectSize(50, 50);
         await expect.element(page.getByRole('slider').first()).toHaveAttribute('aria-valuenow', '50');
         await expect.element(page.getByRole('slider').last()).toHaveAttribute('aria-valuenow', '20');
         await expect.element(page.getByText('The colors of the pattern will be listed here.')).toBeInTheDocument();
@@ -90,13 +100,13 @@ describe('/+page.svelte', () => {
 
         await expect.element(page.getByLabelText('Cross stitch pattern')).toBeInTheDocument();
         await expect.element(page.getByText('cat.png')).toBeInTheDocument();
-        await expect.element(page.getByText('120 × 60 stitches')).toBeInTheDocument();
+        await expectSize(120, 60);
         await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
 
         // Move the slider of the resolution to its maximum.
         await page.getByRole('slider').first().click();
         await userEvent.keyboard('{End}');
-        await expect.element(page.getByText('200 × 100 stitches')).toBeInTheDocument();
+        await expectSize(200, 100);
     });
 
     it('should keep the display mode when another image is imported', async () => {
@@ -106,7 +116,7 @@ describe('/+page.svelte', () => {
 
         await pixels.click();
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
-        await expect.element(page.getByText('120 × 60 stitches')).toBeInTheDocument();
+        await expectSize(120, 60);
         await expect.element(pixels).toBeChecked();
     });
 
@@ -114,7 +124,7 @@ describe('/+page.svelte', () => {
         render(Page);
         const file = await createImageFile('flag.png', 60, ['red', 'orange', 'blue', 'green', 'black', 'white']);
         await page.getByLabelText('Drop an image here').upload(file);
-        await expect.element(page.getByText('60 × 100 stitches')).toBeInTheDocument();
+        await expectSize(60, 100);
         expect(page.getByRole('listitem').elements()).toHaveLength(6);
 
         // Move the slider of the colors to its minimum.
@@ -142,7 +152,7 @@ describe('/+page.svelte', () => {
         // A new setting keeps the color, and a new image does not.
         await userEvent.keyboard('{Escape}');
         await page.getByRole('radio', { name: 'Circle' }).click();
-        await expect.element(page.getByText('60 × 60 stitches')).toBeInTheDocument();
+        await expectSize(60, 60);
         await expect.element(page.getByText('#10FF30')).toBeInTheDocument();
         await page.getByLabelText('cat.png').upload(await createImageFile('dog.png'));
         await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
@@ -194,7 +204,7 @@ describe('/+page.svelte', () => {
         await userEvent.keyboard('{Escape}');
         await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
         await page.getByRole('radio', { name: 'Circle' }).click();
-        await expect.element(page.getByText('60 × 60 stitches')).toBeInTheDocument();
+        await expectSize(60, 60);
         await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
         expect(page.getByRole('listitem').elements()).toHaveLength(1);
     });
@@ -230,7 +240,7 @@ describe('/+page.svelte', () => {
         await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
         await page.getByRole('radio', { name: 'Circle' }).click();
         await page.getByRole('button', { name: 'Discard' }).click();
-        await expect.element(page.getByText('60 × 60 stitches')).toBeInTheDocument();
+        await expectSize(60, 60);
     });
 
     it('should select several stitches with the mouse, Ctrl and Shift', async () => {
@@ -320,7 +330,7 @@ describe('/+page.svelte', () => {
         page.getByRole('slider').first().element().focus();
         await userEvent.keyboard('{End}');
         await page.getByRole('button', { name: 'Discard' }).click();
-        await expect.element(page.getByText('200 × 200')).toBeInTheDocument();
+        await expectSize(200, 200);
         await expect.element(page.getByText('1 stitch', { exact: true })).not.toBeInTheDocument();
     });
 
@@ -472,13 +482,13 @@ describe('/+page.svelte', () => {
             .dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
 
         await expect.element(page.getByText('dropped.png')).toBeInTheDocument();
-        await expect.element(page.getByText('120 × 60 stitches')).toBeInTheDocument();
+        await expectSize(120, 60);
     });
 
     it('should show an error and keep the pattern when the file is not supported', async () => {
         render(Page);
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
-        await expect.element(page.getByText('120 × 60 stitches')).toBeInTheDocument();
+        await expectSize(120, 60);
 
         await page.getByLabelText('cat.png').upload(await createImageFile('cat.gif'));
         const alert = page.getByRole('alertdialog', { name: 'Unsupported file format' });
@@ -486,7 +496,7 @@ describe('/+page.svelte', () => {
 
         await page.getByRole('button', { name: 'OK' }).click();
         await expect.element(alert).not.toBeInTheDocument();
-        await expect.element(page.getByText('120 × 60 stitches')).toBeInTheDocument();
+        await expectSize(120, 60);
     });
 
     it('should not use the keyboard shortcuts behind an alert', async () => {
@@ -507,5 +517,55 @@ describe('/+page.svelte', () => {
 
         await userEvent.keyboard('{Control>}z{/Control}');
         await expect.element(stitchCount).not.toBeInTheDocument();
+    });
+
+    it('should use the typed size', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        const width = page.getByLabelText('Width, in stitches');
+        await userEvent.fill(width, '80');
+        await userEvent.keyboard('{Enter}');
+        await expectSize(80, 50);
+
+        // An empty field keeps the size, and a number that is too large is reduced.
+        await userEvent.clear(width);
+        await userEvent.keyboard('{Tab}');
+        await expectSize(80, 50);
+        await userEvent.fill(width, '5000');
+        await userEvent.keyboard('{Enter}');
+        await expectSize(1000, 50);
+
+        // Escape forgets the typed number.
+        await userEvent.fill(width, '70');
+        await userEvent.keyboard('{Escape}');
+        await expectSize(1000, 50);
+        await userEvent.keyboard('{Tab}');
+        await expectSize(1000, 50);
+
+        // An image keeps its proportions.
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await expectSize(120, 60);
+        await userEvent.fill(width, '75');
+        await userEvent.keyboard('{Enter}');
+        await expectSize(75, 38);
+        await expect.element(page.getByText('37.5%')).toBeInTheDocument();
+    });
+
+    it('should wait for the confirmation to use the typed size', async () => {
+        await page.viewport(1920, 1080);
+        render(Page);
+        await page.getByRole('radio', { name: 'Draw' }).click();
+        await page.getByLabelText('Cross stitch pattern').click();
+        const height = page.getByLabelText('Height, in stitches');
+
+        await userEvent.fill(height, '30');
+        await userEvent.keyboard('{Enter}');
+        await page.getByRole('button', { name: 'Keep my changes' }).click();
+        await expectSize(50, 50);
+
+        await userEvent.fill(height, '30');
+        await userEvent.keyboard('{Enter}');
+        await page.getByRole('button', { name: 'Discard' }).click();
+        await expectSize(50, 30);
     });
 });
