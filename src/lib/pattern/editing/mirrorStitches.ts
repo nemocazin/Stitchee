@@ -1,3 +1,4 @@
+import { getCell, getCellPosition } from '../cellPosition';
 import type { Pattern, Stitch } from '../pattern';
 
 /**
@@ -61,21 +62,20 @@ export function mirrorStitches(
 ): Map<number, Stitch> {
     const stitches = new Map<number, Stitch>();
     for (const cell of cells) {
-        const column = cell % columns;
-        const row = Math.floor(cell / columns);
+        const { column, row } = getCellPosition(cell, columns);
         const oppositeColumn = columns - 1 - column;
         const oppositeRow = rows - 1 - row;
 
         // The original cell is the last one, in case it is its own reflection.
         if (isHorizontal && isVertical) {
             const oppositeStitch = VERTICAL_REFLECTIONS[HORIZONTAL_REFLECTIONS[stitch]];
-            stitches.set(oppositeRow * columns + oppositeColumn, oppositeStitch);
+            stitches.set(getCell({ column: oppositeColumn, row: oppositeRow }, columns), oppositeStitch);
         }
         if (isHorizontal) {
-            stitches.set(row * columns + oppositeColumn, HORIZONTAL_REFLECTIONS[stitch]);
+            stitches.set(getCell({ column: oppositeColumn, row }, columns), HORIZONTAL_REFLECTIONS[stitch]);
         }
         if (isVertical) {
-            stitches.set(oppositeRow * columns + column, VERTICAL_REFLECTIONS[stitch]);
+            stitches.set(getCell({ column, row: oppositeRow }, columns), VERTICAL_REFLECTIONS[stitch]);
         }
         stitches.set(cell, stitch);
     }

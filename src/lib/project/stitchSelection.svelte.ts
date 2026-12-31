@@ -1,4 +1,5 @@
 import { getCellBounds } from '$lib/pattern/cellBounds';
+import { getCell } from '$lib/pattern/cellPosition';
 import { EMPTY_CELL, type Pattern } from '$lib/pattern/pattern';
 
 /**
@@ -66,7 +67,8 @@ export class StitchSelection {
         } else {
             const { bottom, left, right, top } = getCellBounds([start, end], columns);
             for (let row = top; row < bottom; row += 1) {
-                for (let cell = row * columns + left; cell < row * columns + right; cell += 1) {
+                for (let column = left; column < right; column += 1) {
+                    const cell = getCell({ column, row }, columns);
                     if (stitchCodes[cell] !== EMPTY_CELL) {
                         mask[cell] = 1;
                     }

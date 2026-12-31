@@ -68,7 +68,7 @@ describe('Editor', () => {
     it('should paste from the cell under the pointer, then use the select tool', () => {
         editor.selectTool('select');
         drag(createPointer(0, 0), createPointer(2, 2));
-        project.copySelection();
+        project.clipboard.copy();
 
         editor.selectTool('draw');
         editor.move(createPointer(15, 5));

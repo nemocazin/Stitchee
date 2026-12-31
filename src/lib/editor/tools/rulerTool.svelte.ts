@@ -3,7 +3,7 @@ import type { Point } from '../editorTypes';
 import type { EditorView } from '../editorView.svelte';
 import type { EditorTool, Measure, ToolPointer } from './editorTool';
 import { m } from '$lib/generated/paraglide/messages.js';
-import { findPathCorner, moveInside, type CellPosition, type Fabric } from '$lib/pattern/cellPosition';
+import { findPathCorner, getCellPosition, moveInside, type CellPosition, type Fabric } from '$lib/pattern/cellPosition';
 import type { PatternProject } from '$lib/project/patternProject.svelte';
 
 /** Distance from which the pointer is dragged instead of clicked, in pixels. */
@@ -155,6 +155,6 @@ export class RulerTool implements EditorTool {
      */
     #findCell(point: Point, fabric: Fabric): CellPosition {
         const cell = this.#view.getClosestCell(point.x, point.y);
-        return moveInside(fabric, { column: cell % fabric.columns, row: Math.floor(cell / fabric.columns) });
+        return moveInside(fabric, getCellPosition(cell, fabric.columns));
     }
 }

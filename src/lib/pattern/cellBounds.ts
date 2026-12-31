@@ -1,3 +1,5 @@
+import { getCellPosition } from './cellPosition';
+
 /**
  * A rectangle of cells.
  * @property bottom The row after the last one.
@@ -25,8 +27,7 @@ export function getCellBounds(cells: number[], columns: number): CellBounds {
 
     const bounds = { bottom: 0, left: Infinity, right: 0, top: Infinity };
     for (const cell of cells) {
-        const column = cell % columns;
-        const row = Math.floor(cell / columns);
+        const { column, row } = getCellPosition(cell, columns);
         bounds.bottom = Math.max(bounds.bottom, row + 1);
         bounds.left = Math.min(bounds.left, column);
         bounds.right = Math.max(bounds.right, column + 1);

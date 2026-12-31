@@ -1,4 +1,5 @@
 import { getCellBounds } from '../cellBounds';
+import { getCell, getCellPosition } from '../cellPosition';
 import { EMPTY_CELL, isInsideShape, type Pattern } from '../pattern';
 import { clamp } from '$lib/clamp';
 
@@ -31,10 +32,10 @@ export function copyStitches(pattern: Pattern, cells: number[]): StitchClip {
     const colorIndexes = new Uint16Array(columns * rows);
     const stitchCodes = new Uint8Array(columns * rows);
     for (const cell of cells) {
-        const column = (cell % pattern.columns) - left;
-        const row = Math.floor(cell / pattern.columns) - top;
-        colorIndexes[row * columns + column] = pattern.colorIndexes[cell] ?? 0;
-        stitchCodes[row * columns + column] = pattern.stitchCodes[cell] ?? EMPTY_CELL;
+        const { column, row } = getCellPosition(cell, pattern.columns);
+        const position = getCell({ column: column - left, row: row - top }, columns);
+        colorIndexes[position] = pattern.colorIndexes[cell] ?? 0;
+        stitchCodes[position] = pattern.stitchCodes[cell] ?? EMPTY_CELL;
     }
     return { colorIndexes, columns, palette: pattern.palette, rows, stitchCodes };
 }
@@ -47,11 +48,10 @@ export function copyStitches(pattern: Pattern, cells: number[]): StitchClip {
  * @returns Where to paste the stitches.
  */
 export function placeClip(pattern: Pattern, clip: StitchClip, cell: number): ClipPlacement {
-    const left = cell % pattern.columns;
-    const top = Math.floor(cell / pattern.columns);
+    const { column, row } = getCellPosition(cell, pattern.columns);
     return {
-        left: clamp(left, 0, pattern.columns - clip.columns),
-        top: clamp(top, 0, pattern.rows - clip.rows),
+        left: clamp(column, 0, pattern.columns - clip.columns),
+        top: clamp(row, 0, pattern.rows - clip.rows),
     };
 }
 
@@ -66,11 +66,12 @@ export function listPastedCells(pattern: Pattern, clip: StitchClip, { left, top 
     const { columns, rows, shape } = pattern;
     const cells: number[] = [];
     clip.stitchCodes.forEach((stitchCode, position) => {
-        const column = left + (position % clip.columns);
-        const row = top + Math.floor(position / clip.columns);
+        const clipPosition = getCellPosition(position, clip.columns);
+        const column = left + clipPosition.column;
+        const row = top + clipPosition.row;
         const isInside = column < columns && row < rows && isInsideShape(shape, column, row, columns);
         if (stitchCode !== EMPTY_CELL && isInside) {
-            cells.push(row * columns + column);
+            cells.push(getCell({ column, row }, columns));
         }
     });
     return cells;

@@ -2,29 +2,25 @@
     import { untrack } from 'svelte';
     import PatternEditor from './PatternEditor.svelte';
     import ColorPanel from '$lib/components/colors/ColorPanel.svelte';
+    import type { DisplayOptions } from '$lib/editor/displayOptions.svelte';
     import { Editor } from '$lib/editor/editor.svelte';
-    import type { DisplayMode } from '$lib/pattern/pattern';
     import type { PatternProject } from '$lib/project/patternProject.svelte';
 
     /**
-     * @property displayMode How the pattern is displayed.
-     * @property onDisplayModeChange Called when the display mode is changed.
-     * @property onSidebarShow Called to show the sidebar, or undefined if it is already visible.
+     * @property display How the app is displayed.
      * @property project The project to edit. It must stay the same.
      */
     type Props = {
-        displayMode: DisplayMode;
-        onDisplayModeChange: (displayMode: DisplayMode) => void;
-        onSidebarShow: (() => void) | undefined;
+        display: DisplayOptions;
         project: PatternProject;
     };
 
-    const { displayMode, onDisplayModeChange, onSidebarShow, project }: Props = $props();
+    const { display, project }: Props = $props();
 
     const editor = new Editor(untrack(() => project));
 </script>
 
-<PatternEditor {displayMode} {editor} {project} {onDisplayModeChange} {onSidebarShow} />
+<PatternEditor {display} {editor} {project} />
 <ColorPanel
     activeColor={editor.activeColor}
     pattern={project.pattern}

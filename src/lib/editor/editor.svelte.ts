@@ -107,12 +107,12 @@ export class Editor {
      * @details The select tool is then used, because the pasted stitches are selected.
      */
     paste(): void {
-        if (!this.#project.canPaste || this.#pressedTool) {
+        if (this.#project.clipboard.isEmpty || this.#pressedTool) {
             return;
         }
         const { x, y } = this.#pointerPosition ?? { x: this.view.width / 2, y: this.view.height / 2 };
         this.selectTool('select');
-        this.#project.paste(this.view.getClosestCell(x, y));
+        this.#project.clipboard.paste(this.view.getClosestCell(x, y));
     }
 
     /** Stops using the tool. */

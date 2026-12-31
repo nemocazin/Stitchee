@@ -17,6 +17,37 @@ export type CellPosition = {
 export type Fabric = Pick<Pattern, 'columns' | 'rows' | 'shape'>;
 
 /**
+ * Finds the column and the row of a cell.
+ * @param cell The number of the cell, counted row by row.
+ * @param columns The number of cells in a row.
+ * @returns The position of the cell.
+ */
+export function getCellPosition(cell: number, columns: number): CellPosition {
+    return { column: cell % columns, row: Math.floor(cell / columns) };
+}
+
+/**
+ * Finds the number of a cell from its column and its row.
+ * @param position The position of the cell, which must be in the pattern.
+ * @param columns The number of cells in a row.
+ * @returns The number of the cell, counted row by row.
+ */
+export function getCell({ column, row }: CellPosition, columns: number): number {
+    return row * columns + column;
+}
+
+/**
+ * Checks if a cell is inside of the fabric.
+ * @param fabric The fabric.
+ * @param cell The number of the cell, counted row by row.
+ * @returns False if it is in a corner around the circle.
+ */
+export function isCellInside({ columns, shape }: Fabric, cell: number): boolean {
+    const { column, row } = getCellPosition(cell, columns);
+    return isInsideShape(shape, column, row, columns);
+}
+
+/**
  * Moves a cell inside of the fabric, straight to the center of the circle.
  * @param fabric The fabric.
  * @param position The position of the cell, which can be in a corner around the circle.
