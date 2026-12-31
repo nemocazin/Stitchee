@@ -1,6 +1,6 @@
 <script lang="ts">
     import StitchIcon from './StitchIcon.svelte';
-    import { Button } from '$lib/components/ui/button';
+    import ToggleButton from '$lib/components/shared/ToggleButton.svelte';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { Stitch } from '$lib/pattern/pattern';
 
@@ -33,16 +33,12 @@
     const label = $derived(labels[stitch]());
 </script>
 
-<Button
-    variant="ghost"
-    size="icon"
-    class="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-    aria-label={label}
-    aria-pressed={isSelected}
-    title={label}
-    onclick={() => {
+<ToggleButton
+    isPressed={isSelected}
+    {label}
+    onClick={() => {
         onSelect(stitch);
     }}
 >
     <StitchIcon {stitch} />
-</Button>
+</ToggleButton>

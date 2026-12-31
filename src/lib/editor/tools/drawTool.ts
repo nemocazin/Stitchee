@@ -3,6 +3,7 @@ import type { EditorView } from '../editorView.svelte';
 import type { EditorTool } from './editorTool';
 import { StrokeTool } from './strokeTool';
 import { m } from '$lib/generated/paraglide/messages.js';
+import type { Mirror } from '$lib/pattern/editing/mirrorStitches';
 import type { PatternProject } from '$lib/project/patternProject.svelte';
 
 /** Draws with the stitch and the color of the pencil. */
@@ -23,6 +24,10 @@ export class DrawTool extends StrokeTool implements EditorTool {
     constructor(project: PatternProject, view: EditorView) {
         super(view);
         this.#project = project;
+    }
+
+    get mirror(): Mirror {
+        return this.#project.pencil.mirror;
     }
 
     /**

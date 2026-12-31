@@ -2,6 +2,7 @@ import type { Component } from 'svelte';
 import type { Point } from '../editorTypes';
 import type { CellBounds } from '$lib/pattern/cellBounds';
 import type { CellPosition } from '$lib/pattern/cellPosition';
+import type { Mirror } from '$lib/pattern/editing/mirrorStitches';
 
 /** Identifies a tool. */
 export type ToolName = 'draw' | 'erase' | 'fill' | 'move' | 'pick' | 'ruler' | 'select';
@@ -41,6 +42,7 @@ export type Measure = {
  * @property icon The icon of its button.
  * @property label Gives the description of its button.
  * @property measure The distance to show over the pattern, if any.
+ * @property mirror The directions in which the tool reflects what it does, or undefined if it cannot use a mirror.
  * @property name Identifies the tool.
  * @property onCancel Called when the pointer is interrupted by the system. Nothing more must be done.
  * @property onClear Called when Escape is pressed or another tool is selected, to remove what the tool shows.
@@ -57,6 +59,7 @@ export type EditorTool = {
     readonly icon: Component;
     readonly label: () => string;
     readonly measure?: Measure | undefined;
+    readonly mirror?: Mirror | undefined;
     readonly name: ToolName;
     readonly usesPencilColor: boolean;
     onCancel?: () => void;

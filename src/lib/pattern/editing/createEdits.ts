@@ -1,3 +1,4 @@
+import { mirrorStitches, NO_MIRROR, type Mirror } from './mirrorStitches';
 import type { CellChange, CellContent, PatternEdit } from './patternEdit';
 import { listPastedCells, type ClipPlacement, type StitchClip } from './stitchClip';
 import { EMPTY_CELL, getStitchCode, isInsideShape, type Pattern, type PatternColor, type Stitch } from '../pattern';
@@ -115,11 +116,22 @@ export function createCellColorEdit(pattern: Pattern, cells: number[], hex: stri
 }
 
 /**
+ * Checks if a cell is inside of the fabric.
+ * @param pattern The pattern that contains the cell.
+ * @param cell The position of the cell.
+ * @returns False if it is in a corner around the circle.
+ */
+function isCellInside({ columns, shape }: Pattern, cell: number): boolean {
+    return isInsideShape(shape, cell % columns, Math.floor(cell / columns), columns);
+}
+
+/**
  * Creates an edit that draws the same stitch in some cells, whether they are empty or not.
  * @param pattern The pattern to edit.
  * @param cells The positions of the cells. The ones outside of the fabric are ignored.
  * @param stitch The stitch to draw.
  * @param hex The color of the stitch, as #RRGGBB.
+ * @param mirror The directions in which the stitches are also reflected. By default, they are not.
  * @returns The edit, or undefined if it would not change anything.
  */
 export function createDrawEdit(
@@ -127,12 +139,15 @@ export function createDrawEdit(
     cells: number[],
     stitch: Stitch,
     hex: string,
+    mirror: Mirror = NO_MIRROR,
 ): PatternEdit | undefined {
-    const { columns, shape } = pattern;
-    const cellsInside = cells.filter(cell => isInsideShape(shape, cell % columns, Math.floor(cell / columns), columns));
+    const stitches = mirrorStitches(pattern, cells, stitch, mirror);
+    const cellsInside = [...stitches.keys()].filter(cell => isCellInside(pattern, cell));
     const { colorIndex, palette } = findOrAddColor(pattern.palette, hex);
-    const stitchCode = getStitchCode(stitch);
-    return createCellEdit(pattern, cellsInside, palette, () => ({ colorIndex, stitchCode }));
+    return createCellEdit(pattern, cellsInside, palette, (_oldContent, cell) => ({
+        colorIndex,
+        stitchCode: getStitchCode(stitches.get(cell) ?? stitch),
+    }));
 }
 
 /**
@@ -149,21 +164,26 @@ export function createColorFillEdit(
     stitch: Stitch,
     hex: string,
 ): PatternEdit | undefined {
-    const { colorIndexes, palette, stitchCodes } = pattern;
+    const { colorIndexes, stitchCodes } = pattern;
     const isEmpty = stitchCodes[cell] === EMPTY_CELL;
-    const oldHex = palette[colorIndexes[cell] ?? 0]?.hex;
+    const oldHex = pattern.palette[colorIndexes[cell] ?? 0]?.hex;
 
     // Several positions of the palette can have the same color.
-    const isSameColor = palette.map(color => color.hex === oldHex);
+    const isSameColor = pattern.palette.map(color => color.hex === oldHex);
 
     const cells: number[] = [];
-    stitchCodes.forEach((stitchCode, position) => {
-        const isOtherEmpty = stitchCode === EMPTY_CELL;
+    stitchCodes.forEach((otherCode, position) => {
+        const isOtherEmpty = otherCode === EMPTY_CELL;
         if (isOtherEmpty === isEmpty && (isEmpty || isSameColor[colorIndexes[position] ?? 0] === true)) {
             cells.push(position);
         }
     });
-    return createDrawEdit(pattern, cells, stitch, hex);
+
+    // The corners around a circle are empty, but they cannot be filled.
+    const cellsInside = cells.filter(position => isCellInside(pattern, position));
+    const { colorIndex, palette } = findOrAddColor(pattern.palette, hex);
+    const stitchCode = getStitchCode(stitch);
+    return createCellEdit(pattern, cellsInside, palette, () => ({ colorIndex, stitchCode }));
 }
 
 /**

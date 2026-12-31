@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Editor } from '../editor.svelte';
 import type { ToolPointer } from '../tools/editorTool';
+import { getStitchCode } from '$lib/pattern/pattern';
 import { PatternProject } from '$lib/project/patternProject.svelte';
 
 /**
@@ -124,6 +125,39 @@ describe('Editor', () => {
         editor.selectTool('draw');
         drag(createPointer(0, 0), createPointer(0, 3));
         expect(countStitches('#0000FF')).toBe(104);
+    });
+
+    it('should reflect the drawing in the mirror, and undo it at once', () => {
+        project.pencil.pickColor('#00FF00');
+        project.pencil.mirror = { isHorizontal: true, isVertical: true };
+        editor.selectTool('draw');
+        drag(createPointer(0, 0), createPointer(2, 0));
+        expect(countStitches('#00FF00')).toBe(12);
+        project.history.undo();
+        expect(countStitches('#00FF00')).toBe(0);
+
+        // The other tools do not use the mirror.
+        editor.selectTool('erase');
+        expect(editor.tool.mirror).toBeUndefined();
+        drag(createPointer(0, 0));
+        expect(countStitches('#FF0000')).toBe(99);
+        expect(countStitches('#0000FF')).toBe(100);
+    });
+
+    it('should draw again the cells that are crossed twice in the mirror', () => {
+        project.pencil.stitch = 'left';
+        project.pencil.mirror = { isHorizontal: true, isVertical: false };
+        editor.selectTool('draw');
+        editor.press(createPointer(8, 0), false);
+        editor.move(createPointer(11, 0));
+        expect(project.pattern?.stitchCodes[11]).toBe(getStitchCode('left'));
+        expect(project.pattern?.stitchCodes[8]).toBe(getStitchCode('right'));
+
+        // The pointer comes back to the first side.
+        editor.move(createPointer(8, 0));
+        editor.release();
+        expect(project.pattern?.stitchCodes[8]).toBe(getStitchCode('left'));
+        expect(project.pattern?.stitchCodes[11]).toBe(getStitchCode('right'));
     });
 
     it('should fill a color, or everything with Shift', () => {

@@ -52,17 +52,7 @@
     >
         {#snippet toolOptions()}
             {#if pattern && editor.tool.hasPencilOptions}
-                <PencilOptions
-                    hex={pencil.color}
-                    palette={pattern.palette}
-                    stitch={pencil.stitch}
-                    onColorChange={hex => {
-                        pencil.pickColor(hex);
-                    }}
-                    onStitchChange={stitch => {
-                        pencil.stitch = stitch;
-                    }}
-                />
+                <PencilOptions hasMirror={editor.tool.mirror !== undefined} palette={pattern.palette} {pencil} />
             {/if}
         {/snippet}
     </EditorToolbar>

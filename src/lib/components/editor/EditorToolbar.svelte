@@ -18,6 +18,9 @@
     import type { DisplayMode } from '$lib/pattern/pattern';
     import type { EditHistory } from '$lib/project/editHistory.svelte';
 
+    /** Width from which all the buttons fit with the labels of the display modes, in pixels. */
+    const MIN_LABELS_WIDTH = 1100;
+
     /**
      * @property displayMode How the pattern is displayed.
      * @property editor The editor to control.
@@ -42,6 +45,10 @@
 
     const { view } = $derived(editor);
 
+    // Width of the toolbar, in pixels.
+    let width = $state(MIN_LABELS_WIDTH);
+    const isCompact = $derived(width < MIN_LABELS_WIDTH);
+
     // Same duration as the animation of the sidebar, in milliseconds.
     const sidebarDuration = $derived.by(() => {
         if (prefersReducedMotion.current) {
@@ -51,7 +58,10 @@
     });
 </script>
 
-<div class="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-5">
+<div
+    class={['flex h-16 shrink-0 items-center border-b bg-card', { 'gap-2 px-3': isCompact, 'gap-3 px-5': !isCompact }]}
+    bind:clientWidth={width}
+>
     <!-- Without any gap here, so that the tools do not jump when the button appears. -->
     <div class="flex items-center">
         <!-- Sidebar -->
@@ -119,6 +129,7 @@
 
     <!-- Display mode -->
     <ChoiceGroup
+        isIconOnly={isCompact}
         label={m.display_mode()}
         choices={[
             { icon: GridIcon, label: m.display_pixels(), value: 'pixels' },
