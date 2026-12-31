@@ -20,6 +20,13 @@
     "editor.codeActionsOnSave": {
         "source.fixAll": "explicit"
     },
+    "editor.unicodeHighlight.allowedCharacters": {
+        "×": true,
+        "–": true,
+        "’": true,
+        "\u00a0": true,
+        "\u202f": true
+    },
     "files.eol": "\n",
     "yaml.customTags": ["!reference sequence"],
     "files.readonlyInclude": {

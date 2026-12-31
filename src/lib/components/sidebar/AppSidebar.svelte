@@ -1,20 +1,20 @@
 <script lang="ts">
     import CircleIcon from '@lucide/svelte/icons/circle';
-    import DownloadIcon from '@lucide/svelte/icons/download';
     import FlowerIcon from '@lucide/svelte/icons/flower-2';
     import HideSidebarIcon from '@lucide/svelte/icons/panel-left-close';
     import SquareIcon from '@lucide/svelte/icons/square';
     import { onDestroy } from 'svelte';
     import { version } from '$app/environment';
+    import ExportDialog from './ExportDialog.svelte';
     import ImageDropzone from './ImageDropzone.svelte';
     import OptionsDialog from './OptionsDialog.svelte';
     import ResolutionSettings from './ResolutionSettings.svelte';
     import ThemeToggle from './ThemeToggle.svelte';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import IconButton from '$lib/components/shared/IconButton.svelte';
-    import { Button } from '$lib/components/ui/button';
     import { Slider } from '$lib/components/ui/slider';
     import { m } from '$lib/generated/paraglide/messages.js';
+    import type { Pattern } from '$lib/pattern/pattern';
     import type { PatternSettings } from '$lib/project/patternSettings';
     import { SettingsDraft } from '$lib/project/settingsDraft.svelte';
 
@@ -26,16 +26,18 @@
      * @property isVisible False to hide the sidebar.
      * @property onHide Called when the user wants to hide the sidebar.
      * @property onSettingsChange Called with the settings that are changed.
+     * @property pattern The current pattern, or undefined if it cannot be created.
      * @property settings The settings of the pattern.
      */
     type Props = {
         isVisible: boolean;
         onHide: () => void;
         onSettingsChange: (change: Partial<PatternSettings>) => void;
+        pattern: Pattern | undefined;
         settings: PatternSettings;
     };
 
-    const { isVisible, onHide, onSettingsChange, settings }: Props = $props();
+    const { isVisible, onHide, onSettingsChange, pattern, settings }: Props = $props();
 
     const draft = new SettingsDraft(
         () => settings,
@@ -125,11 +127,7 @@
                 />
             </section>
 
-            <!-- Export -->
-            <Button size="lg" class="h-11 shrink-0">
-                <DownloadIcon />
-                {m.export()}
-            </Button>
+            <ExportDialog {fileName} {pattern} />
         </div>
 
         <footer

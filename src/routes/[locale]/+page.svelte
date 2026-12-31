@@ -20,6 +20,7 @@
 >
     <AppSidebar
         isVisible={display.isSidebarVisible}
+        pattern={project.pattern}
         settings={project.settings}
         onHide={() => {
             display.isSidebarVisible = false;
