@@ -4,6 +4,7 @@
     import FlowerIcon from '@lucide/svelte/icons/flower-2';
     import HideSidebarIcon from '@lucide/svelte/icons/panel-left-close';
     import SquareIcon from '@lucide/svelte/icons/square';
+    import { onDestroy } from 'svelte';
     import { version } from '$app/environment';
     import ImageDropzone from './ImageDropzone.svelte';
     import OptionsDialog from './OptionsDialog.svelte';
@@ -15,6 +16,7 @@
     import { Slider } from '$lib/components/ui/slider';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { PatternSettings } from '$lib/project/patternSettings';
+    import { SettingsDraft } from '$lib/project/settingsDraft.svelte';
 
     // Limits of the slider of the colors.
     const MIN_COLORS = 2;
@@ -35,14 +37,24 @@
 
     const { isVisible, onHide, onSettingsChange, settings }: Props = $props();
 
-    const { fileName, maxColors, shape } = $derived(settings);
+    const draft = new SettingsDraft(
+        () => settings,
+        change => {
+            onSettingsChange(change);
+        },
+    );
+    const { fileName, maxColors, shape } = $derived(draft.settings);
+
+    onDestroy(() => {
+        draft.cancel();
+    });
 
     /**
      * Changes the maximum number of colors of the pattern.
      * @param newMaxColors The maximum number of colors.
      */
     function handleMaxColorsChange(newMaxColors: number): void {
-        onSettingsChange({ maxColors: newMaxColors });
+        draft.applyLater({ maxColors: newMaxColors });
     }
 </script>
 
@@ -73,12 +85,12 @@
                 <ImageDropzone
                     {fileName}
                     onLoad={(newImage, newFileName) => {
-                        onSettingsChange({ fileName: newFileName, image: newImage });
+                        draft.apply({ fileName: newFileName, image: newImage });
                     }}
                 />
             </section>
 
-            <ResolutionSettings {settings} {onSettingsChange} />
+            <ResolutionSettings {draft} />
 
             <!-- Colors -->
             <section class="flex flex-col gap-4">
@@ -108,7 +120,7 @@
                     ]}
                     value={shape}
                     onChange={newShape => {
-                        onSettingsChange({ shape: newShape });
+                        draft.apply({ shape: newShape });
                     }}
                 />
             </section>
