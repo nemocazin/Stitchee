@@ -1,9 +1,9 @@
 import RulerIcon from '@lucide/svelte/icons/ruler';
 import type { Point } from '../editorTypes';
 import type { EditorView } from '../editorView.svelte';
-import type { CellPosition, EditorTool, Measure, ToolPointer } from './editorTool';
+import type { EditorTool, Measure, ToolPointer } from './editorTool';
 import { m } from '$lib/generated/paraglide/messages.js';
-import type { Pattern } from '$lib/pattern/pattern';
+import { findPathCorner, moveInside, type CellPosition, type Fabric } from '$lib/pattern/cellPosition';
 import type { PatternProject } from '$lib/project/patternProject.svelte';
 
 /** Distance from which the pointer is dragged instead of clicked, in pixels. */
@@ -11,12 +11,12 @@ const MIN_DRAG_DISTANCE = 5;
 
 /**
  * A measure, which can still be in progress.
+ * @property fabric The measured fabric. The measure has no meaning for another one.
  * @property isComplete True once both cells are chosen.
- * @property size The size of the measured pattern. The measure has no meaning for another one.
  */
 type RulerMeasure = Measure & {
+    fabric: Fabric;
     isComplete: boolean;
-    size: Pick<Pattern, 'columns' | 'rows'>;
 };
 
 /** Counts the cells between two cells, which are either clicked one after the other or joined by dragging. */
@@ -46,8 +46,9 @@ export class RulerTool implements EditorTool {
 
     get measure(): RulerMeasure | undefined {
         const { pattern } = this.#project;
-        const size = this.#measure?.size;
-        if (!pattern || size?.columns !== pattern.columns || size.rows !== pattern.rows) {
+        const fabric = this.#measure?.fabric;
+        const isSameSize = fabric?.columns === pattern?.columns && fabric?.rows === pattern?.rows;
+        if (!isSameSize || fabric?.shape !== pattern?.shape) {
             return undefined;
         }
         return this.#measure;
@@ -63,15 +64,17 @@ export class RulerTool implements EditorTool {
         this.#isDragged = false;
         this.#pressedPoint = undefined;
 
-        if (!pattern || this.#view.getCellAt(point.x, point.y) === undefined) {
+        if (!pattern || !this.#isOnFabric(point, pattern)) {
             this.#measure = undefined;
         } else if (measure && !measure.isComplete) {
-            this.#measure = { ...measure, end: this.#findCell(point, pattern.columns), isComplete: true };
+            this.#moveEnd(measure, point);
+            this.#complete();
         } else {
-            const { columns, rows } = pattern;
-            const cell = this.#findCell(point, columns);
+            const { columns, rows, shape } = pattern;
+            const fabric = { columns, rows, shape };
+            const cell = this.#findCell(point, fabric);
             this.#pressedPoint = point;
-            this.#measure = { end: cell, isComplete: false, size: { columns, rows }, start: cell };
+            this.#measure = { corner: cell, end: cell, fabric, isComplete: false, start: cell };
         }
     }
 
@@ -95,14 +98,14 @@ export class RulerTool implements EditorTool {
     onHover({ point }: ToolPointer): void {
         const { measure } = this;
         if (measure && !measure.isComplete) {
-            this.#measure = { ...measure, end: this.#findCell(point, measure.size.columns) };
+            this.#moveEnd(measure, point);
         }
     }
 
     /** Chooses the second cell if the pointer was dragged. Otherwise, waits for another click. */
     onRelease(): void {
-        if (this.#measure && this.#isDragged) {
-            this.#measure = { ...this.#measure, isComplete: true };
+        if (this.#isDragged) {
+            this.#complete();
         }
         this.#isDragged = false;
         this.#pressedPoint = undefined;
@@ -114,13 +117,44 @@ export class RulerTool implements EditorTool {
     }
 
     /**
-     * Finds the cell of the pattern that is the closest to the pointer.
+     * Moves the second cell of a measure.
+     * @param measure The measure to change.
      * @param point The position of the pointer.
-     * @param columns The number of columns of the pattern.
+     */
+    #moveEnd(measure: RulerMeasure, point: Point): void {
+        const { fabric, start } = measure;
+        const end = this.#findCell(point, fabric);
+        this.#measure = { ...measure, corner: findPathCorner(fabric, start, end), end };
+    }
+
+    /** Keeps the second cell where it is. */
+    #complete(): void {
+        if (this.#measure) {
+            this.#measure = { ...this.#measure, isComplete: true };
+        }
+    }
+
+    /**
+     * Checks if the pointer is over the fabric.
+     * @param point The position of the pointer.
+     * @param fabric The fabric.
+     * @returns False if it is outside of the pattern, or in a corner around the circle.
+     */
+    #isOnFabric(point: Point, { columns, shape }: Fabric): boolean {
+        const { cell, origin } = this.#view;
+        const radius = (columns * cell) / 2;
+        const isInCircle = Math.hypot(point.x - origin.x - radius, point.y - origin.y - radius) <= radius;
+        return this.#view.getCellAt(point.x, point.y) !== undefined && (shape !== 'circle' || isInCircle);
+    }
+
+    /**
+     * Finds the cell inside of the fabric that is the closest to the pointer.
+     * @param point The position of the pointer.
+     * @param fabric The fabric.
      * @returns The position of the cell.
      */
-    #findCell(point: Point, columns: number): CellPosition {
+    #findCell(point: Point, fabric: Fabric): CellPosition {
         const cell = this.#view.getClosestCell(point.x, point.y);
-        return { column: cell % columns, row: Math.floor(cell / columns) };
+        return moveInside(fabric, { column: cell % fabric.columns, row: Math.floor(cell / fabric.columns) });
     }
 }

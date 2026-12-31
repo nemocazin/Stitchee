@@ -197,6 +197,37 @@ describe('Editor', () => {
         expect(editor.tool.measure).toMatchObject({ end: { column: 19, row: 4 }, start: { column: 2, row: 1 } });
     });
 
+    it('should keep the ruler inside of a circle', () => {
+        // The circle has a diameter of 10 cells, and the view is 280 pixels wide.
+        editor.selectTool('ruler');
+        drag(createPointer(2, 1), createPointer(5, 4));
+        project.changeSettings({ shape: 'circle' });
+        expect(editor.tool.measure).toBeUndefined();
+        const { cell, origin } = editor.view;
+
+        /**
+         * Creates the state of a pointer in the middle of a cell of the circle.
+         * @param column The column of the cell.
+         * @param row The row of the cell.
+         * @returns The state of the pointer.
+         */
+        function createCirclePointer(column: number, row: number): ToolPointer {
+            const point = { x: origin.x + (column + 0.5) * cell, y: origin.y + (row + 0.5) * cell };
+            return createPointer(0, 0, { point });
+        }
+
+        drag(createCirclePointer(5, 8), createCirclePointer(9, 9));
+        expect(editor.tool.measure).toMatchObject({ corner: { column: 7, row: 8 }, end: { column: 7, row: 7 } });
+
+        // The path starts with the vertical part, because the other corner is outside of the circle.
+        drag(createCirclePointer(5, 0), createCirclePointer(9, 5));
+        expect(editor.tool.measure).toMatchObject({ corner: { column: 5, row: 5 }, end: { column: 8, row: 5 } });
+
+        // A click around the circle removes the measure.
+        drag(createCirclePointer(0, 0));
+        expect(editor.tool.measure).toBeUndefined();
+    });
+
     it('should remove the measure when the size of the pattern changes, or with another tool', () => {
         editor.selectTool('ruler');
         drag(createPointer(2, 1), createPointer(5, 4));

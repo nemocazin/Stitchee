@@ -1,8 +1,9 @@
 import type { Point } from './editorTypes';
 import type { EditorView } from './editorView.svelte';
-import type { CellPosition, Measure } from './tools/editorTool';
+import type { Measure } from './tools/editorTool';
 import { clamp } from '$lib/clamp';
 import type { CellBounds } from '$lib/pattern/cellBounds';
+import type { CellPosition } from '$lib/pattern/cellPosition';
 
 /** The path stays visible when the cells are smaller than this, in pixels. */
 const MIN_THICKNESS = 4;
@@ -80,30 +81,42 @@ function getCellBox({ column, row }: CellPosition, view: RulerView): Box {
 }
 
 /**
- * Finds the horizontal part of the path, which starts from the first cell and contains the corner.
+ * Finds the cell at the opposite of the corner, which is on none of the parts of the path.
+ * @param measure The cells to join.
+ * @returns The column where the horizontal part ends, and the row where the vertical one ends.
+ */
+function getOppositeCorner({ corner, end, start }: Measure): CellPosition {
+    // The corner has the column of one of the cells, and the row of the other one.
+    return { column: start.column + end.column - corner.column, row: start.row + end.row - corner.row };
+}
+
+/**
+ * Finds the horizontal part of the path, which contains the corner.
  * @param measure The cells to join.
  * @returns The cells of this part.
  */
-function getHorizontalPart({ end, start }: Measure): CellBounds {
+function getHorizontalPart({ corner, end, start }: Measure): CellBounds {
     return {
-        bottom: start.row + 1,
+        bottom: corner.row + 1,
         left: Math.min(start.column, end.column),
         right: Math.max(start.column, end.column) + 1,
-        top: start.row,
+        top: corner.row,
     };
 }
 
 /**
- * Finds the vertical part of the path, which goes from the corner to the second cell.
+ * Finds the vertical part of the path.
  * @param measure The cells to join.
  * @returns The cells of this part, without the corner. They are empty if both cells are in the same row.
  */
-function getVerticalPart({ end, start }: Measure): CellBounds {
-    const columns = { left: end.column, right: end.column + 1 };
-    if (end.row > start.row) {
-        return { ...columns, bottom: end.row + 1, top: start.row + 1 };
+function getVerticalPart(measure: Measure): CellBounds {
+    const { corner } = measure;
+    const { row } = getOppositeCorner(measure);
+    const columns = { left: corner.column, right: corner.column + 1 };
+    if (row > corner.row) {
+        return { ...columns, bottom: row + 1, top: corner.row + 1 };
     }
-    return { ...columns, bottom: start.row, top: end.row };
+    return { ...columns, bottom: corner.row, top: row };
 }
 
 /**
@@ -134,13 +147,14 @@ function getVisibleMiddle(start: number, length: number, viewSize: number): numb
  * @param view The view of the pattern.
  * @returns The label, or undefined if there is nothing to count.
  */
-function getColumnLabel({ end, start }: Measure, box: Box, view: RulerView): RulerLabel | undefined {
+function getColumnLabel(measure: Measure, box: Box, view: RulerView): RulerLabel | undefined {
+    const { corner, end, start } = measure;
     if (end.column === start.column) {
         return undefined;
     }
 
     let y = box.y - LABEL_DISTANCE;
-    if (end.row < start.row) {
+    if (getOppositeCorner(measure).row < corner.row) {
         y = box.y + box.height + LABEL_DISTANCE;
     }
     return {
@@ -156,13 +170,14 @@ function getColumnLabel({ end, start }: Measure, box: Box, view: RulerView): Rul
  * @param view The view of the pattern.
  * @returns The label, or undefined if there is nothing to count.
  */
-function getRowLabel({ end, start }: Measure, box: Box, view: RulerView): RulerLabel | undefined {
+function getRowLabel(measure: Measure, box: Box, view: RulerView): RulerLabel | undefined {
+    const { corner, end, start } = measure;
     if (end.row === start.row) {
         return undefined;
     }
 
     let x = box.x + box.width + LABEL_DISTANCE;
-    if (end.column < start.column) {
+    if (getOppositeCorner(measure).column > corner.column) {
         x = box.x - LABEL_DISTANCE;
     }
     return {
@@ -173,7 +188,7 @@ function getRowLabel({ end, start }: Measure, box: Box, view: RulerView): RulerL
 
 /**
  * Places a measure in the view.
- * @details The path is first horizontal, then vertical. The first cell is not counted.
+ * @details The path has a horizontal part and a vertical one. The first cell is not counted.
  * @param measure The cells to join.
  * @param view The view of the pattern.
  * @returns Everything to draw, in pixels.
