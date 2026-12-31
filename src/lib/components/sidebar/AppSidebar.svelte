@@ -10,6 +10,7 @@
     import ResolutionSettings from './ResolutionSettings.svelte';
     import ThemeToggle from './ThemeToggle.svelte';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
+    import IconButton from '$lib/components/shared/IconButton.svelte';
     import { Button } from '$lib/components/ui/button';
     import { Slider } from '$lib/components/ui/slider';
     import { m } from '$lib/generated/paraglide/messages.js';
@@ -59,15 +60,9 @@
             <h1 class="flex-1 text-lg font-semibold tracking-tight">{m.app_name()}</h1>
             <div class="flex gap-1">
                 <ThemeToggle />
-                <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    onclick={onHide}
-                    aria-label={m.sidebar_hide()}
-                    title={m.sidebar_hide()}
-                >
+                <IconButton label={m.sidebar_hide()} onClick={onHide}>
                     <HideSidebarIcon class="size-5" />
-                </Button>
+                </IconButton>
             </div>
         </header>
 

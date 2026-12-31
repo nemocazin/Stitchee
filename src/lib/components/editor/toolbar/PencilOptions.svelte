@@ -1,8 +1,8 @@
 <script lang="ts">
     import MoreIcon from '@lucide/svelte/icons/ellipsis';
     import MirrorOptions from './MirrorOptions.svelte';
-    import StitchButton from './StitchButton.svelte';
-    import StitchColorChooser from './StitchColorChooser.svelte';
+    import StitchButton from '../stitch/StitchButton.svelte';
+    import StitchColorChooser from '../stitch/StitchColorChooser.svelte';
     import { Button } from '$lib/components/ui/button';
     import * as Popover from '$lib/components/ui/popover';
     import { Separator } from '$lib/components/ui/separator';
