@@ -109,6 +109,14 @@ export class ProjectFile {
         return await this.#write(undefined);
     }
 
+    /** Replaces the project with a blank one, which has no file yet. The changes are lost. */
+    createNew(): void {
+        if (!this.#isBusy) {
+            this.#project.startBlank();
+            this.#savedPosition = this.#project.history.position;
+        }
+    }
+
     /** Lets the user choose a file, then replaces the project with the one it contains. The changes are lost. */
     async open(): Promise<void> {
         if (this.#isBusy) {

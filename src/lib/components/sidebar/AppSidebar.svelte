@@ -30,6 +30,7 @@
      * @property isVisible False to hide the sidebar.
      * @property onHide Called when the user wants to hide the sidebar.
      * @property onImport Called with each imported image, and the name of its file.
+     * @property onNew Called when the user wants to start a blank project.
      * @property onOpen Called when the user wants to open another project.
      * @property onSettingsChange Called with the settings that are changed.
      * @property pattern The current pattern, or undefined if it cannot be created.
@@ -40,13 +41,14 @@
         isVisible: boolean;
         onHide: () => void;
         onImport: (image: LoadedImage, fileName: string) => void;
+        onNew: () => void;
         onOpen: () => void;
         onSettingsChange: (change: SettingsChange) => void;
         pattern: Pattern | undefined;
         settings: PatternSettings;
     };
 
-    const { file, isVisible, onHide, onImport, onOpen, onSettingsChange, pattern, settings }: Props = $props();
+    const { file, isVisible, onHide, onImport, onNew, onOpen, onSettingsChange, pattern, settings }: Props = $props();
 
     const draft = new SettingsDraft(
         () => settings,
@@ -90,7 +92,7 @@
         </header>
 
         <div class="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto p-5">
-            <ProjectActions {file} {onOpen} />
+            <ProjectActions {file} {onNew} {onOpen} />
 
             <!-- Import -->
             <section class="flex flex-col gap-3">

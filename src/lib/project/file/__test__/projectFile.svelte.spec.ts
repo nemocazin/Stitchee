@@ -115,6 +115,21 @@ describe('ProjectFile', () => {
         expect(saveProject.mock.lastCall?.[0].path).toBeUndefined();
     });
 
+    it('should start a blank project, without any file', async () => {
+        await importImage(project);
+        project.changeSettings({ shape: 'circle' });
+        await file.save();
+        file.createNew();
+        expect(project.settings).toEqual(new PatternProject().settings);
+        expect(project.pattern).toMatchObject({ columns: 50, palette: [], rows: 50 });
+        expect(project.history.canUndo).toBe(false);
+        expect(file).toMatchObject({ hasUnsavedChanges: false, name: undefined });
+
+        // The previous file is not replaced.
+        await file.save();
+        expect(saveProject.mock.lastCall?.[0]).toMatchObject({ name: 'My pattern', path: undefined });
+    });
+
     it('should keep the project when a file cannot be used', async () => {
         const { pattern } = project;
         openProject.mockResolvedValue({ data: new Uint8Array([1, 2, 3]), location, status: 'opened' });

@@ -19,6 +19,13 @@
 
     onMount(() => guard.watchWindow());
 
+    /** Starts a blank project, once the user agrees to lose the current one. */
+    async function createProject(): Promise<void> {
+        await guard.run(() => {
+            file.createNew();
+        });
+    }
+
     /** Opens another project, once the user agrees to lose the current one. */
     async function openProject(): Promise<void> {
         await guard.run(async () => {
@@ -53,7 +60,12 @@
         guard.handleUnload(event);
     }}
     onkeydown={async event => {
-        await runFileShortcut(event, file, guard);
+        await runFileShortcut(event, {
+            createNew: createProject,
+            open: openProject,
+            save: async () => await file.save(),
+            saveAs: async () => await file.saveAs(),
+        });
     }}
 />
 
@@ -75,12 +87,13 @@
             display.isSidebarVisible = false;
         }}
         onImport={importImage}
+        onNew={createProject}
         onOpen={openProject}
         onSettingsChange={change => {
             project.changeSettings(change);
         }}
     />
-    <!-- A new image or an opened project starts with a new editor. -->
+    <!-- A new image and another project start with a new editor. -->
     {#key project.startId}
         <EditorWorkspace {display} {project} />
     {/key}
