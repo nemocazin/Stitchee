@@ -1,5 +1,5 @@
 import type { Point, ZoomDirection } from './editorTypes';
-import { clamp } from '$lib/clamp';
+import { clamp } from '$lib/shared/clamp';
 import { getCell } from '$lib/pattern/cellPosition';
 import type { PatternSize } from '$lib/pattern/creation/patternSize';
 

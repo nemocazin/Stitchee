@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Editor } from '../editor.svelte';
 import type { ToolPointer } from '../tools/editorTool';
+import type { LoadedImage } from '$lib/image/loadImage';
 import { getStitchCode } from '$lib/pattern/pattern';
 import { PatternProject } from '$lib/project/patternProject.svelte';
 
@@ -8,7 +9,7 @@ import { PatternProject } from '$lib/project/patternProject.svelte';
  * Creates an image with a red half and a blue half.
  * @returns The image, 20 pixels wide and 10 pixels high.
  */
-async function createImage(): Promise<ImageBitmap> {
+async function createImage(): Promise<LoadedImage> {
     const canvas = new OffscreenCanvas(20, 10);
     const context = canvas.getContext('2d');
     if (context) {
@@ -17,7 +18,7 @@ async function createImage(): Promise<ImageBitmap> {
         context.fillStyle = '#0000ff';
         context.fillRect(10, 0, 10, 10);
     }
-    return await createImageBitmap(canvas);
+    return { bitmap: await createImageBitmap(canvas), file: await canvas.convertToBlob() };
 }
 
 /**
@@ -59,7 +60,7 @@ describe('Editor', () => {
 
     beforeEach(async () => {
         project = new PatternProject();
-        project.changeSettings({ image: await createImage() });
+        project.startFromImage(await createImage(), 'flag.png');
         editor = new Editor(project);
         editor.view.width = 280;
         editor.view.height = 180;

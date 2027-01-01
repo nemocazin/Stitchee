@@ -1,4 +1,4 @@
-import { clamp } from '$lib/clamp';
+import { clamp } from '$lib/shared/clamp';
 import type { Pattern, PatternShape } from '../pattern';
 
 /** Longest side, in stitches, of the pattern shown right after an import. */

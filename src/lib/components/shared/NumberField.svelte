@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { clamp } from '$lib/clamp';
+    import { clamp } from '$lib/shared/clamp';
     import { Input } from '$lib/components/ui/input';
 
     /**

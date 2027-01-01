@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { getSavedLocale } from '$lib/i18n.svelte';
+import { getSavedLocale } from '$lib/shared/i18n.svelte';
 
 // The saved language is only known by the browser.
 export const ssr = false;

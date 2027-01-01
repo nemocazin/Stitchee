@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { clamp } from '$lib/clamp';
+    import { clamp } from '$lib/shared/clamp';
     import NumberField from '$lib/components/shared/NumberField.svelte';
     import { Slider } from '$lib/components/ui/slider';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import { formatNumber } from '$lib/i18n.svelte';
+    import { formatNumber } from '$lib/shared/i18n.svelte';
     import type { PatternSize } from '$lib/pattern/creation/patternSize';
     import { getSettingsSize, getSizeLimits, resizeSide } from '$lib/project/patternSettings';
     import type { SettingsDraft } from '$lib/project/settingsDraft.svelte';

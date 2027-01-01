@@ -1,7 +1,7 @@
 import { getCellBounds } from '../cellBounds';
 import { getCell, getCellPosition } from '../cellPosition';
 import { EMPTY_CELL, isInsideShape, type Pattern } from '../pattern';
-import { clamp } from '$lib/clamp';
+import { clamp } from '$lib/shared/clamp';
 
 /**
  * Stitches copied from a pattern: the smallest rectangle that contains them.

@@ -1,5 +1,5 @@
 import { m } from '$lib/generated/paraglide/messages.js';
-import { formatNumber } from '$lib/i18n.svelte';
+import { formatNumber } from './i18n.svelte';
 
 /**
  * Describes a number of stitches.

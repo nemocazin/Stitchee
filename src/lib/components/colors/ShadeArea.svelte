@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { clamp } from '$lib/clamp';
+    import { clamp } from '$lib/shared/clamp';
     import { fromHsv, type HsvColor } from '$lib/color/hsv';
     import { toHex } from '$lib/color/color';
     import { m } from '$lib/generated/paraglide/messages.js';

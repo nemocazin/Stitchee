@@ -6,9 +6,9 @@ import { getFinishedSize, type FabricCount } from '../chart/fabric';
 import { MARGIN } from '../pdfLayout';
 import type { Thread } from '../chart/threads';
 import { writeText, writeTitle } from './writeText';
-import { formatStitchCount } from '$lib/formatStitchCount';
+import { formatStitchCount } from '$lib/shared/formatStitchCount';
 import { m } from '$lib/generated/paraglide/messages.js';
-import { formatNumber } from '$lib/i18n.svelte';
+import { formatNumber } from '$lib/shared/i18n.svelte';
 import type { Pattern } from '$lib/pattern/pattern';
 
 /** Space between the preview and the legend, in millimeters. */

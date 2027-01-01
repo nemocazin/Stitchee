@@ -1,4 +1,6 @@
-import type { Editor } from './editor.svelte';
+import { getCommandKey } from './getCommandKey';
+import { isModalOpen } from './isModalOpen';
+import type { Editor } from '$lib/editor/editor.svelte';
 import type { PatternProject } from '$lib/project/patternProject.svelte';
 
 /** Something to do when a shortcut is pressed. */
@@ -47,29 +49,13 @@ function isTextField(target: EventTarget | null): boolean {
 }
 
 /**
- * Checks if a dialog or an alert covers the pattern.
- * @details The popovers are not modal, so the shortcuts still work with them.
- * @returns True if one is open.
- */
-function isModalOpen(): boolean {
-    return document.querySelector('[aria-modal="true"]') !== null;
-}
-
-/**
  * Finds what a key does with Ctrl.
  * @param event The event of the pressed key.
  * @param isFlat False if the pattern is shown in 3D, where nothing can be selected.
  * @returns The command, or undefined if there is none.
  */
 function findCommand(event: KeyboardEvent, isFlat: boolean): Command | undefined {
-    if (!event.ctrlKey && !event.metaKey) {
-        return undefined;
-    }
-
-    let key = event.key.toLowerCase();
-    if (event.shiftKey) {
-        key = `shift+${key}`;
-    }
+    const key = getCommandKey(event) ?? '';
     if (isFlat && SELECTION_COMMANDS[key]) {
         return SELECTION_COMMANDS[key];
     }
@@ -83,7 +69,7 @@ function findCommand(event: KeyboardEvent, isFlat: boolean): Command | undefined
  * @param project The project to edit.
  * @param isFlat False if the pattern is shown in 3D, where nothing can be selected.
  */
-export function runShortcut(event: KeyboardEvent, editor: Editor, project: PatternProject, isFlat = true): void {
+export function runEditorShortcut(event: KeyboardEvent, editor: Editor, project: PatternProject, isFlat = true): void {
     if (isModalOpen()) {
         return;
     }

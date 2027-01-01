@@ -11,6 +11,16 @@ const MAX_PIXELS = 100_000_000;
 export type ImageError = 'tooLarge' | 'unreadable' | 'unsupported';
 
 /**
+ * An image that has been imported.
+ * @property bitmap The decoded image.
+ * @property file The content of its file. It is kept in memory, since the file can be changed or removed later.
+ */
+export type LoadedImage = {
+    bitmap: ImageBitmap;
+    file: Blob;
+};
+
+/**
  * Checks if the extension of a file is accepted.
  * @param fileName The name of the file.
  * @returns True if the file has an accepted extension, whatever its case.
@@ -32,16 +42,11 @@ function isTooLarge(image: ImageBitmap): boolean {
 }
 
 /**
- * Reads and decodes an image file.
- * @param file The file to load.
- * @returns The decoded image, or an error if the file is not a supported image, is damaged, or is too large.
+ * Decodes an image.
+ * @param file The content of the file of the image.
+ * @returns The decoded image, or an error if the file is damaged or is too large.
  */
-export function loadImage(file: File): ResultAsync<ImageBitmap, ImageError> {
-    if (!hasAcceptedExtension(file.name)) {
-        return errAsync('unsupported');
-    }
-
-    // The extension proves nothing: decoding fails if the content is not an image.
+export function decodeImage(file: Blob): ResultAsync<ImageBitmap, ImageError> {
     const decodedImage = ResultAsync.fromPromise(createImageBitmap(file), (): ImageError => 'unreadable');
 
     return decodedImage.andThen(image => {
@@ -51,4 +56,20 @@ export function loadImage(file: File): ResultAsync<ImageBitmap, ImageError> {
         }
         return ok(image);
     });
+}
+
+/**
+ * Reads and decodes an image file.
+ * @param file The file to load.
+ * @returns The image, or an error if the file is not a supported image, is damaged, or is too large.
+ */
+export function loadImage(file: File): ResultAsync<LoadedImage, ImageError> {
+    if (!hasAcceptedExtension(file.name)) {
+        return errAsync('unsupported');
+    }
+
+    // The extension proves nothing: decoding fails if the content is not an image.
+    return ResultAsync.fromPromise(file.arrayBuffer(), (): ImageError => 'unreadable')
+        .map(content => new Blob([content], { type: file.type }))
+        .andThen(content => decodeImage(content).map(bitmap => ({ bitmap, file: content })));
 }

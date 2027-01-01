@@ -11,7 +11,7 @@ import type { BrowserWindow, IpcMain, IpcMainInvokeEvent } from 'electron';
  */
 export function createIpcChannelBidirectional<ChannelName extends string, Request, Response>(
     name: ChannelName,
-    handler: (event: IpcMainInvokeEvent, request: Request) => Response,
+    handler: (event: IpcMainInvokeEvent, request: Request) => Promise<Response> | Response,
 ): {
     name: ChannelName;
     register: (ipcMain: IpcMain) => void;

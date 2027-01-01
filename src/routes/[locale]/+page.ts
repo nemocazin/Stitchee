@@ -1,5 +1,5 @@
 import { locales, type Locale } from '$lib/generated/paraglide/runtime.js';
-import { applyLocale } from '$lib/i18n.svelte';
+import { applyLocale } from '$lib/shared/i18n.svelte';
 
 export const prerender = true;
 

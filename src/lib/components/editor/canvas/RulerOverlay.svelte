@@ -3,7 +3,7 @@
     import { getRulerLayout, type Box, type RulerLabel } from '$lib/editor/rulerLayout';
     import type { Measure } from '$lib/editor/tools/editorTool';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import { formatNumber } from '$lib/i18n.svelte';
+    import { formatNumber } from '$lib/shared/i18n.svelte';
 
     /**
      * @property measure The cells to join.

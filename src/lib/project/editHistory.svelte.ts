@@ -17,15 +17,21 @@ type HistoryEntry = {
  * @property canUndo True if there is an edit to undo.
  * @property hasCellEdits True if the content of some cells has been changed.
  * @property pattern The pattern, with all its edits. It is a new object after each edit.
+ * @property position Identifies the current state of the pattern. Undoing an edit gives the previous position back.
  */
 export class EditHistory {
     #pattern = $state.raw<Pattern>();
     #doneEntries = $state.raw<HistoryEntry[]>([]);
     #undoneEntries = $state.raw<HistoryEntry[]>([]);
+    #hadCellEdits = $state(false);
+
+    // Position of the pattern before any edit. It is different each time a history starts.
+    #startPosition = $state.raw<object>({});
 
     readonly canRedo = $derived(this.#undoneEntries.length > 0);
     readonly canUndo = $derived(this.#doneEntries.length > 0);
-    readonly hasCellEdits = $derived(this.#doneEntries.some(({ edit }) => hasCellChanges(edit)));
+    readonly hasCellEdits = $derived(this.#hadCellEdits || this.#doneEntries.some(({ edit }) => hasCellChanges(edit)));
+    readonly position: object = $derived(this.#doneEntries.at(-1) ?? this.#startPosition);
 
     get pattern(): Pattern | undefined {
         return this.#pattern;
@@ -34,8 +40,11 @@ export class EditHistory {
     /**
      * Starts a new history.
      * @param pattern The pattern to edit, or undefined if there is none.
+     * @param hadCellEdits True if some cells were already changed before, in a saved project.
      */
-    reset(pattern: Pattern | undefined): void {
+    reset(pattern: Pattern | undefined, hadCellEdits = false): void {
+        this.#hadCellEdits = hadCellEdits;
+        this.#startPosition = {};
         this.#pattern = pattern;
         this.#doneEntries = [];
         this.#undoneEntries = [];

@@ -2,7 +2,7 @@
     import ImageUpIcon from '@lucide/svelte/icons/image-up';
     import * as AlertDialog from '$lib/components/ui/alert-dialog';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import { ACCEPTED_EXTENSIONS, loadImage, type ImageError } from '$lib/image/loadImage';
+    import { ACCEPTED_EXTENSIONS, loadImage, type ImageError, type LoadedImage } from '$lib/image/loadImage';
     import { cn } from '$lib/utils';
 
     /**
@@ -11,7 +11,7 @@
      */
     type Props = {
         fileName: string | undefined;
-        onLoad: (image: ImageBitmap, fileName: string) => void;
+        onLoad: (image: LoadedImage, fileName: string) => void;
     };
 
     /**
@@ -62,8 +62,8 @@
 
         // Another file may have been selected while this one was loading.
         if (importId !== lastImportId) {
-            result.map(image => {
-                image.close();
+            result.map(({ bitmap }) => {
+                bitmap.close();
             });
             return;
         }

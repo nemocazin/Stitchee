@@ -7,6 +7,7 @@ import type { PatternShape } from '$lib/pattern/pattern';
  * @property blankRows The number of rows of a blank pattern. It is not used with an image.
  * @property fileName The name of the file of the image, if any.
  * @property image The image to convert, or undefined to start from a blank pattern.
+ * @property imageFile The content of the file of the image, if any. It is saved with the project.
  * @property maxColors The maximum number of colors to keep from the image. It is not used without one.
  * @property resolution The percentage of the pixels of the image to keep on each side. It is not used without one.
  * @property shape The shape of the pattern.
@@ -16,10 +17,14 @@ export type PatternSettings = {
     blankRows: number;
     fileName: string | undefined;
     image: ImageBitmap | undefined;
+    imageFile: Blob | undefined;
     maxColors: number;
     resolution: number;
     shape: PatternShape;
 };
+
+/** Some settings to change. Another image is not a setting: it starts another project. */
+export type SettingsChange = Partial<Omit<PatternSettings, 'fileName' | 'image' | 'imageFile'>>;
 
 /** The settings of a new project. */
 export const DEFAULT_SETTINGS: PatternSettings = {
@@ -27,16 +32,17 @@ export const DEFAULT_SETTINGS: PatternSettings = {
     blankRows: 50,
     fileName: undefined,
     image: undefined,
+    imageFile: undefined,
     maxColors: 20,
     resolution: 100,
     shape: 'square',
 };
 
 /** The settings that change a blank pattern. */
-const BLANK_PATTERN_SETTINGS: (keyof PatternSettings)[] = ['blankColumns', 'blankRows', 'image', 'shape'];
+const BLANK_PATTERN_SETTINGS: (keyof SettingsChange)[] = ['blankColumns', 'blankRows', 'shape'];
 
 /** The settings that change a pattern created from an image. */
-const IMAGE_PATTERN_SETTINGS: (keyof PatternSettings)[] = ['image', 'maxColors', 'resolution', 'shape'];
+const IMAGE_PATTERN_SETTINGS: (keyof SettingsChange)[] = ['maxColors', 'resolution', 'shape'];
 
 /** Largest number of stitches on each side of a blank pattern. */
 const MAX_BLANK_SIZE = 1000;
@@ -103,11 +109,7 @@ export function getSizeLimits({ image, shape }: PatternSettings): SizeLimits {
  * @param count The number of stitches, which must be in the limits.
  * @returns The settings to change.
  */
-export function resizeSide(
-    { image, shape }: PatternSettings,
-    side: keyof PatternSize,
-    count: number,
-): Partial<PatternSettings> {
+export function resizeSide({ image, shape }: PatternSettings, side: keyof PatternSize, count: number): SettingsChange {
     if (image) {
         const { height, width } = getSourceArea(image, shape);
         const pixels = { columns: width, rows: height };

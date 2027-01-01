@@ -6,7 +6,7 @@ import type { Thread } from '../chart/threads';
 import { drawSymbols } from './drawSymbol';
 import { LIGHT_TEXT_COLOR, TEXT_COLOR, writeText } from './writeText';
 import { getContrastColor } from '$lib/color/color';
-import { formatStitchCount } from '$lib/formatStitchCount';
+import { formatStitchCount } from '$lib/shared/formatStitchCount';
 import { m } from '$lib/generated/paraglide/messages.js';
 
 // Position of the legend on the next pages, and size of its rows and columns.

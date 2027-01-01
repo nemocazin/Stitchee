@@ -1,4 +1,4 @@
-import type { PatternSettings } from './patternSettings';
+import type { PatternSettings, SettingsChange } from './patternSettings';
 
 /** Time without any change after which the settings are applied, in milliseconds. */
 const APPLY_DELAY = 150;
@@ -10,11 +10,11 @@ const APPLY_DELAY = 150;
  * @property settings The settings of the pattern, with the changes that are not applied yet.
  */
 export class SettingsDraft {
-    #change = $state.raw<Partial<PatternSettings>>({});
+    #change = $state.raw<SettingsChange>({});
     #timer: ReturnType<typeof setTimeout> | undefined;
 
     readonly #getSettings: () => PatternSettings;
-    readonly #onApply: (change: Partial<PatternSettings>) => void;
+    readonly #onApply: (change: SettingsChange) => void;
 
     readonly settings: PatternSettings = $derived.by(() => ({ ...this.#getSettings(), ...this.#change }));
 
@@ -23,7 +23,7 @@ export class SettingsDraft {
      * @param getSettings Gives the settings of the pattern.
      * @param onApply Called with the settings to change in the pattern.
      */
-    constructor(getSettings: () => PatternSettings, onApply: (change: Partial<PatternSettings>) => void) {
+    constructor(getSettings: () => PatternSettings, onApply: (change: SettingsChange) => void) {
         this.#getSettings = getSettings;
         this.#onApply = onApply;
     }
@@ -32,7 +32,7 @@ export class SettingsDraft {
      * Changes some settings at once, along with the ones that were waiting.
      * @param change The settings to change.
      */
-    apply(change: Partial<PatternSettings>): void {
+    apply(change: SettingsChange): void {
         const allChanges = { ...this.#change, ...change };
         this.cancel();
         this.#onApply(allChanges);
@@ -42,7 +42,7 @@ export class SettingsDraft {
      * Shows new settings, then applies them once they stop changing.
      * @param change The settings to change.
      */
-    applyLater(change: Partial<PatternSettings>): void {
+    applyLater(change: SettingsChange): void {
         clearTimeout(this.#timer);
         this.#change = { ...this.#change, ...change };
         this.#timer = setTimeout(() => {
