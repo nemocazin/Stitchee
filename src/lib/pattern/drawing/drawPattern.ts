@@ -1,14 +1,12 @@
 import type { PatternImages } from './createPatternImages';
 import { drawSquares, drawStitches } from './drawStitches';
+import { FABRIC_COLOR, FRAME_COLOR } from './fabricColors';
 import type { Pattern } from '../pattern';
 import { getVisibleStitches, type PatternView, type VisibleStitches } from './patternView';
 import { drawSelectionOutline } from './selectionOutline';
 
-// The fabric keeps the same colors in dark mode, so that threads always look the same.
-const FABRIC_COLOR = '#fffdfb';
 const GRID_COLOR = 'rgb(120 70 85 / 0.14)';
 const GRID_BOLD_COLOR = 'rgb(120 70 85 / 0.38)';
-const FRAME_COLOR = '#e3a5b3';
 
 /** Width of the frame around the fabric, in CSS pixels. */
 const FRAME_WIDTH = 10;

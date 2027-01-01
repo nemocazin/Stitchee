@@ -17,6 +17,7 @@
 
     /**
      * @property choices The buttons, from left to right.
+     * @property isDisabled True if the value cannot be changed.
      * @property isFullWidth True to share all the available width between the buttons.
      * @property isIconOnly True to hide the labels, which are then shown when a button is hovered.
      * @property label The description of the group, for screen readers.
@@ -25,6 +26,7 @@
      */
     type Props = {
         choices: Choice[];
+        isDisabled?: boolean;
         isFullWidth?: boolean;
         isIconOnly?: boolean;
         label: string;
@@ -32,7 +34,15 @@
         value: Value;
     };
 
-    const { choices, isFullWidth = false, isIconOnly = false, label, onChange, value }: Props = $props();
+    const {
+        choices,
+        isDisabled = false,
+        isFullWidth = false,
+        isIconOnly = false,
+        label,
+        onChange,
+        value,
+    }: Props = $props();
 
     /**
      * Selects a value.
@@ -54,6 +64,7 @@
 {#if isIconOnly}
     <ToggleGroup.Root
         type="single"
+        disabled={isDisabled}
         size="lg"
         spacing={1}
         class={cn(isFullWidth && 'w-full')}
@@ -69,6 +80,7 @@
 {:else}
     <ToggleGroup.Root
         type="single"
+        disabled={isDisabled}
         size="lg"
         variant="outline"
         class={cn(isFullWidth && 'w-full')}

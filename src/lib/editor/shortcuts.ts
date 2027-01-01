@@ -14,20 +14,26 @@ function redo(_editor: Editor, project: PatternProject): void {
 }
 
 /** What the keys do with Ctrl, or Cmd on macOS. */
-const COMMANDS: Partial<Record<string, Command>> = {
+type Commands = Partial<Record<string, Command>>;
+
+const HISTORY_COMMANDS: Commands = {
+    'shift+z': redo,
+    y: redo,
+    z: (_editor, project) => {
+        project.history.undo();
+    },
+};
+
+/** The commands that need to see the selection. */
+const SELECTION_COMMANDS: Commands = {
     c: (_editor, project) => {
         project.clipboard.copy();
     },
-    'shift+z': redo,
     v: editor => {
         editor.paste();
     },
     x: (_editor, project) => {
         project.cutSelection();
-    },
-    y: redo,
-    z: (_editor, project) => {
-        project.history.undo();
     },
 };
 
@@ -52,9 +58,10 @@ function isModalOpen(): boolean {
 /**
  * Finds what a key does with Ctrl.
  * @param event The event of the pressed key.
+ * @param isFlat False if the pattern is shown in 3D, where nothing can be selected.
  * @returns The command, or undefined if there is none.
  */
-function findCommand(event: KeyboardEvent): Command | undefined {
+function findCommand(event: KeyboardEvent, isFlat: boolean): Command | undefined {
     if (!event.ctrlKey && !event.metaKey) {
         return undefined;
     }
@@ -63,7 +70,10 @@ function findCommand(event: KeyboardEvent): Command | undefined {
     if (event.shiftKey) {
         key = `shift+${key}`;
     }
-    return COMMANDS[key];
+    if (isFlat && SELECTION_COMMANDS[key]) {
+        return SELECTION_COMMANDS[key];
+    }
+    return HISTORY_COMMANDS[key];
 }
 
 /**
@@ -71,23 +81,24 @@ function findCommand(event: KeyboardEvent): Command | undefined {
  * @param event The event of the pressed key.
  * @param editor The editor that shows the pattern.
  * @param project The project to edit.
+ * @param isFlat False if the pattern is shown in 3D, where nothing can be selected.
  */
-export function runShortcut(event: KeyboardEvent, editor: Editor, project: PatternProject): void {
+export function runShortcut(event: KeyboardEvent, editor: Editor, project: PatternProject, isFlat = true): void {
     if (isModalOpen()) {
         return;
     }
-    if (event.key === 'Escape') {
+    if (isFlat && event.key === 'Escape') {
         editor.clear();
     }
     if (isTextField(event.target)) {
         return;
     }
 
-    const command = findCommand(event);
+    const command = findCommand(event, isFlat);
     if (command) {
         event.preventDefault();
         command(editor, project);
-    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    } else if (isFlat && (event.key === 'Delete' || event.key === 'Backspace')) {
         project.eraseSelection();
     }
 }
