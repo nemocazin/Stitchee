@@ -19,7 +19,7 @@ describe('Drawing', () => {
         await expect.element(page.getByText('1,441 stitches')).toBeInTheDocument();
 
         // The stitch that was drawn is the selected one.
-        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await page.getByRole('radio', { name: 'Select and move stitches' }).click();
         await page.getByLabelText('Cross stitch pattern').click();
         const diagonal = page.getByRole('button', { name: 'Diagonal up' });
         await expect.element(diagonal).toHaveAttribute('aria-pressed', 'true');

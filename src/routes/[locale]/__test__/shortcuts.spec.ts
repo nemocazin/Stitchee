@@ -6,7 +6,7 @@ describe('Shortcuts', () => {
     it('should use the keyboard shortcuts', async () => {
         await renderPage();
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
-        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await page.getByRole('radio', { name: 'Select and move stitches' }).click();
         await page.getByLabelText('Cross stitch pattern').click();
         await expect.element(page.getByRole('button', { name: 'Top edge' })).toBeInTheDocument();
 
@@ -23,7 +23,7 @@ describe('Shortcuts', () => {
         await page.getByRole('radio', { name: 'Draw' }).click();
         const canvas = page.getByLabelText('Cross stitch pattern');
         await canvas.click();
-        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await page.getByRole('radio', { name: 'Select and move stitches' }).click();
         await canvas.click();
 
         await userEvent.keyboard('{Control>}c{/Control}');

@@ -1,3 +1,4 @@
+import type { EditFollower } from '../editHistory.svelte';
 import { getCellBounds } from '$lib/pattern/cellBounds';
 import { getCell } from '$lib/pattern/cellPosition';
 import { EMPTY_CELL, type Pattern } from '$lib/pattern/pattern';
@@ -92,10 +93,62 @@ export class StitchSelection {
         this.#anchor = cells[0];
     }
 
+    /**
+     * Goes back to a previous selection.
+     * @param mask The mask of this selection.
+     */
+    restore(mask: Uint8Array | undefined): void {
+        const anchor = mask?.indexOf(1) ?? -1;
+        this.#mask = mask;
+        this.#anchor = undefined;
+        if (anchor !== -1) {
+            this.#anchor = anchor;
+        }
+    }
+
+    /**
+     * Makes the selection follow an edit that has changed it, when this edit is undone or applied again.
+     * @details Nothing happens if the user has selected something else since.
+     * @param oldMask The mask before the edit. The current one is the mask after the edit.
+     * @returns What the history must do.
+     */
+    followEdit(oldMask: Uint8Array | undefined): EditFollower {
+        const newMask = this.#mask;
+        return {
+            onRedo: () => {
+                this.#replace(oldMask, newMask);
+            },
+            onUndo: () => {
+                this.#replace(newMask, oldMask);
+            },
+        };
+    }
+
+    /**
+     * Checks if a cell contains a selected stitch.
+     * @param cell The position of the cell.
+     * @returns False if the cell is empty or not selected.
+     */
+    isSelected(cell: number): boolean {
+        const stitchCode = this.#getPattern()?.stitchCodes[cell] ?? EMPTY_CELL;
+        return this.#mask?.[cell] === 1 && stitchCode !== EMPTY_CELL;
+    }
+
     /** Unselects all the stitches. */
     clear(): void {
         this.#mask = undefined;
         this.#anchor = undefined;
+    }
+
+    /**
+     * Replaces a selection with another one, if it is still the current one.
+     * @param mask The mask of the selection to replace. Without any, nothing is selected.
+     * @param newMask The mask of the new selection.
+     */
+    #replace(mask: Uint8Array | undefined, newMask: Uint8Array | undefined): void {
+        if (mask && this.#mask === mask) {
+            this.restore(newMask);
+        }
     }
 
     /**

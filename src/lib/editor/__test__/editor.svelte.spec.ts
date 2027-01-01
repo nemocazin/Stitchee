@@ -193,6 +193,80 @@ describe('Editor', () => {
         expect(project.selection.cells).toEqual([]);
     });
 
+    it('should move the selected stitches, and undo it at once', () => {
+        editor.selectTool('select');
+        drag(createPointer(8, 0), createPointer(9, 1));
+        editor.move(createPointer(8, 1));
+        expect(editor.currentTool.cursor).toBe('move');
+        editor.press(createPointer(8, 1), false);
+        editor.move(createPointer(10, 2));
+        expect(project.mover.isMoving).toBe(true);
+        editor.move(createPointer(12, 4));
+        editor.release();
+        expect(project.mover.isMoving).toBe(false);
+
+        // The stitches over which the pointer has passed are still there.
+        expect(project.selection.cells).toEqual([72, 73, 92, 93]);
+        expect(countStitches('#FF0000')).toBe(100);
+        expect(countStitches('#0000FF')).toBe(96);
+
+        // The selection follows the stitches.
+        project.history.undo();
+        expect(project.selection.cells).toEqual([8, 9, 28, 29]);
+        expect(countStitches('#0000FF')).toBe(100);
+        expect(project.history.canUndo).toBe(false);
+        project.history.redo();
+        expect(project.selection.cells).toEqual([72, 73, 92, 93]);
+    });
+
+    it('should only select the clicked stitch of a selection', () => {
+        editor.selectTool('select');
+        drag(createPointer(0, 0), createPointer(2, 2));
+        drag(createPointer(1, 1));
+        expect(project.selection.cells).toEqual([21]);
+        expect(project.history.canUndo).toBe(false);
+
+        // With Ctrl, the click still changes the selection.
+        editor.move(createPointer(1, 1, { isCommandPressed: true }));
+        expect(editor.currentTool.cursor).toBe('default');
+        drag(createPointer(1, 1, { isCommandPressed: true }));
+        expect(project.selection.cells).toEqual([]);
+    });
+
+    it('should put the stitches back when the move is interrupted', () => {
+        editor.selectTool('select');
+        drag(createPointer(0, 0), createPointer(1, 0));
+        const { pattern } = project;
+        editor.press(createPointer(0, 0), false);
+        editor.move(createPointer(5, 5));
+        editor.cancel();
+        expect(project.pattern).toEqual(pattern);
+        expect(project.selection.cells).toEqual([0, 1]);
+
+        // Escape also unselects the stitches, and the pointer does nothing more.
+        editor.press(createPointer(0, 0), false);
+        editor.move(createPointer(5, 5));
+        editor.clear();
+        editor.move(createPointer(6, 6));
+        editor.release();
+        expect(project.pattern).toEqual(pattern);
+        expect(project.selection.cells).toEqual([]);
+        expect(project.history.canUndo).toBe(false);
+    });
+
+    it('should stop moving the stitches once they are deleted', () => {
+        editor.selectTool('select');
+        drag(createPointer(0, 0), createPointer(1, 0));
+        editor.press(createPointer(0, 0), false);
+        editor.move(createPointer(5, 5));
+        project.eraseSelection();
+        const { pattern } = project;
+        editor.move(createPointer(8, 8));
+        editor.release();
+        expect(project.pattern).toBe(pattern);
+        expect(project.mover.isMoving).toBe(false);
+    });
+
     it('should not select anything when the pointer is interrupted', () => {
         editor.selectTool('select');
         editor.press(createPointer(1, 0), false);

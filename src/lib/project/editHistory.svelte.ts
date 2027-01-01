@@ -2,12 +2,24 @@ import { applyEdit, hasCellChanges, revertEdit, type PatternEdit } from '$lib/pa
 import type { Pattern } from '$lib/pattern/pattern';
 
 /**
+ * What to do when an edit is undone, so that something else follows the pattern.
+ * @property onRedo Called after the edit is applied again.
+ * @property onUndo Called after the edit is canceled.
+ */
+export type EditFollower = {
+    onRedo: () => void;
+    onUndo: () => void;
+};
+
+/**
  * An edit that can be undone.
  * @property edit The edit.
+ * @property follower What follows the edit, if anything.
  * @property group Identifies the edits that are undone together, such as all the colors tried in a color picker.
  */
 type HistoryEntry = {
     edit: PatternEdit;
+    follower: EditFollower | undefined;
     group: symbol | undefined;
 };
 
@@ -54,8 +66,9 @@ export class EditHistory {
      * Edits the pattern.
      * @param createEdit Creates the edit from the current pattern, or returns undefined if there is nothing to change.
      * @param group Identifies the edits to undo together. An edit replaces the previous one if they have the same group.
+     * @param follower What to do when the edit is undone, or applied again.
      */
-    edit(createEdit: (pattern: Pattern) => PatternEdit | undefined, group?: symbol): void {
+    edit(createEdit: (pattern: Pattern) => PatternEdit | undefined, group?: symbol, follower?: EditFollower): void {
         if (!this.#pattern) {
             return;
         }
@@ -71,7 +84,7 @@ export class EditHistory {
         const edit = createEdit(pattern);
         if (edit) {
             pattern = applyEdit(pattern, edit);
-            entries = [...entries, { edit, group }];
+            entries = [...entries, { edit, follower, group }];
         }
 
         // Edits that have been undone cannot be applied to a different pattern.
@@ -89,6 +102,7 @@ export class EditHistory {
             this.#pattern = revertEdit(this.#pattern, entry.edit);
             this.#doneEntries = this.#doneEntries.slice(0, -1);
             this.#undoneEntries = [...this.#undoneEntries, entry];
+            entry.follower?.onUndo();
         }
     }
 
@@ -99,6 +113,7 @@ export class EditHistory {
             this.#pattern = applyEdit(this.#pattern, entry.edit);
             this.#undoneEntries = this.#undoneEntries.slice(0, -1);
             this.#doneEntries = [...this.#doneEntries, entry];
+            entry.follower?.onRedo();
         }
     }
 }

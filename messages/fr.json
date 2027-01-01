@@ -62,7 +62,7 @@
     "language": "Langue",
     "github_project": "Projet sur GitHub",
     "tools": "Outils",
-    "tool_select": "Sélectionner des points",
+    "tool_select": "Sélectionner et déplacer des points",
     "tool_move": "Déplacer",
     "tool_draw": "Dessiner",
     "tool_fill": "Remplir une couleur, ou tout avec Maj",

@@ -1,4 +1,4 @@
-import type { EditHistory } from './editHistory.svelte';
+import type { EditHistory } from '../editHistory.svelte';
 import type { StitchSelection } from './stitchSelection.svelte';
 import { createPasteEdit } from '$lib/pattern/editing/pasteEdit';
 import { copyStitches, listPastedCells, placeClip, type StitchClip } from '$lib/pattern/editing/stitchClip';
@@ -46,8 +46,13 @@ export class StitchClipboard {
         const clip = this.#clip;
         if (pattern && clip) {
             const placement = placeClip(pattern, clip, cell);
-            this.#history.edit(currentPattern => createPasteEdit(currentPattern, clip, placement));
+            const { mask } = this.#selection;
             this.#selection.selectCells(listPastedCells(pattern, clip, placement));
+            this.#history.edit(
+                currentPattern => createPasteEdit(currentPattern, clip, placement),
+                undefined,
+                this.#selection.followEdit(mask),
+            );
         }
     }
 }
