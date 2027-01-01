@@ -6,5 +6,5 @@ import { m } from '$lib/generated/paraglide/messages.js';
  * @returns The name of the image without its extension, or a default title.
  */
 export function getProjectTitle(fileName: string | undefined): string {
-    return fileName?.replace(/\.[^.]+$/, '') ?? m.pdf_untitled();
+    return fileName?.replace(/\.[^.]+$/, '') ?? m.project_untitled();
 }

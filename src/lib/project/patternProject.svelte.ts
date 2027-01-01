@@ -132,22 +132,18 @@ export class PatternProject {
      * @param fileName The name of its file.
      */
     startFromImage({ bitmap, file }: LoadedImage, fileName: string): void {
-        const previousImage = this.#settings.image;
-        this.cancelChange();
-        this.#settings = {
+        this.#start({
             ...this.#settings,
             fileName,
             image: bitmap,
             imageFile: file,
             resolution: getDefaultResolution(bitmap),
-        };
-        this.#startId = Symbol('start');
-        this.#recoloring.clear();
-        this.pencil.reset();
-        this.#createPattern();
+        });
+    }
 
-        // Free the memory of the previous image, now that it is no longer used.
-        previousImage?.close();
+    /** Replaces the project with a blank pattern, with the default settings. */
+    startBlank(): void {
+        this.#start(DEFAULT_SETTINGS);
     }
 
     /**
@@ -268,6 +264,23 @@ export class PatternProject {
     cutSelection(): void {
         this.clipboard.copy();
         this.eraseSelection();
+    }
+
+    /**
+     * Starts another pattern, without anything from the previous one.
+     * @param settings The settings of the new pattern.
+     */
+    #start(settings: PatternSettings): void {
+        const previousImage = this.#settings.image;
+        this.cancelChange();
+        this.#settings = settings;
+        this.#startId = Symbol('start');
+        this.#recoloring.clear();
+        this.pencil.reset();
+        this.#createPattern();
+
+        // Free the memory of the previous image, now that it is no longer used.
+        previousImage?.close();
     }
 
     /**

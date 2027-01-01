@@ -50,6 +50,23 @@ describe('Project file', () => {
         await expect.element(alert).not.toBeInTheDocument();
     });
 
+    it('should start a blank project, once the user agrees', async () => {
+        await renderPage();
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await expectSize(120, 60);
+        await userEvent.keyboard('{Control>}n{/Control}');
+        const alert = page.getByRole('alertdialog', { name: 'Save your changes?' });
+        await alert.getByRole('button', { name: 'Cancel' }).click();
+        await expect.element(alert).not.toBeInTheDocument();
+        await expectSize(120, 60);
+
+        await page.getByRole('button', { exact: true, name: 'New' }).click();
+        await alert.getByRole('button', { name: "Don't save" }).click();
+        await expectSize(50, 50);
+        await expect.element(page.getByText('Drop an image here')).toBeInTheDocument();
+        await expect.element(page.getByText('Unsaved changes')).not.toBeInTheDocument();
+    });
+
     it('should only ask before importing an image if some work would be lost', async () => {
         await renderPage();
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
