@@ -10,7 +10,7 @@ const MAX_STENCIL_SIZE = 256;
  * @property end The position of the end of the line.
  * @property start The position of the start of the line.
  */
-type ThreadLine = {
+export type ThreadLine = {
     end: [x: number, y: number];
     start: [x: number, y: number];
 };

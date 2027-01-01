@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CubeIcon from '@lucide/svelte/icons/box';
     import GridIcon from '@lucide/svelte/icons/grid-3x3';
     import ShowSidebarIcon from '@lucide/svelte/icons/panel-left-open';
     import CrossStitchIcon from '@lucide/svelte/icons/x';
@@ -16,7 +17,7 @@
     import type { PatternProject } from '$lib/project/patternProject.svelte';
 
     /** Width from which all the buttons fit with the labels of the display modes, in pixels. */
-    const MIN_LABELS_WIDTH = 1100;
+    const MIN_LABELS_WIDTH = 1170;
 
     /**
      * @property display How the app is displayed.
@@ -72,6 +73,7 @@
 
         <!-- Tools -->
         <ChoiceGroup
+            isDisabled={!display.flatMode}
             isIconOnly
             label={m.tools()}
             choices={editor.tools.map(({ icon, label, name }) => ({ icon, label: label(), value: name }))}
@@ -95,6 +97,7 @@
         choices={[
             { icon: GridIcon, label: m.display_pixels(), value: 'pixels' },
             { icon: CrossStitchIcon, label: m.display_stitches(), value: 'stitches' },
+            { icon: CubeIcon, label: m.display_3d(), value: '3d' },
         ]}
         value={display.mode}
         onChange={mode => {
@@ -103,11 +106,13 @@
     />
 
     <!-- Placed after the other buttons, so that they do not move when another tool is selected. -->
-    {#if pattern && editor.tool.hasPencilOptions}
+    {#if pattern && display.flatMode && editor.tool.hasPencilOptions}
         <PencilOptions hasMirror={editor.tool.mirror !== undefined} palette={pattern.palette} {pencil} />
     {/if}
 
-    <div class="ml-auto">
-        <ZoomControls isDisabled={!pattern} view={editor.view} />
-    </div>
+    {#if display.flatMode}
+        <div class="ml-auto">
+            <ZoomControls isDisabled={!pattern} view={editor.view} />
+        </div>
+    {/if}
 </div>

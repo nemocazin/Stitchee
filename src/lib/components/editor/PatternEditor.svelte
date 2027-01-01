@@ -1,6 +1,7 @@
 <script lang="ts">
     import EditorToolbar from './toolbar/EditorToolbar.svelte';
     import PatternCanvas from './canvas/PatternCanvas.svelte';
+    import PatternCanvas3d from './canvas/PatternCanvas3d.svelte';
     import SelectionPanel from './stitch/SelectionPanel.svelte';
     import type { DisplayOptions } from '$lib/editor/displayOptions.svelte';
     import type { Editor } from '$lib/editor/editor.svelte';
@@ -32,7 +33,7 @@
 
 <svelte:window
     onkeydown={event => {
-        runShortcut(event, editor, project);
+        runShortcut(event, editor, project, display.flatMode !== undefined);
     }}
 />
 
@@ -41,14 +42,16 @@
 
     <!-- View -->
     <div class="relative min-h-0 flex-1 overflow-hidden" bind:clientWidth={view.width} bind:clientHeight={view.height}>
-        {#if pattern}
-            <PatternCanvas displayMode={display.mode} {editor} {pattern} selectedCells={selection.cells} />
+        {#if pattern && display.flatMode}
+            <PatternCanvas displayMode={display.flatMode} {editor} {pattern} selectedCells={selection.cells} />
             <!-- The panel starts again for each selection, so that their changes are not undone together. -->
             {#key selection.mask}
                 {#if selection.cells.length > 0}
                     <SelectionPanel cells={selection.cells} {pattern} {project} {view} />
                 {/if}
             {/key}
+        {:else if pattern}
+            <PatternCanvas3d {pattern} />
         {:else if error}
             <p class="flex size-full items-center justify-center text-destructive" role="alert">
                 {errorMessages[error]()}

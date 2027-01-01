@@ -6,6 +6,7 @@ import { PatternProject } from '$lib/project/patternProject.svelte';
 describe('runShortcut', () => {
     let editor: Editor;
     let project: PatternProject;
+    let isFlat = true;
 
     /**
      * Presses a key.
@@ -19,7 +20,7 @@ describe('runShortcut', () => {
         target.addEventListener(
             'keydown',
             () => {
-                runShortcut(event, editor, project);
+                runShortcut(event, editor, project, isFlat);
             },
             { once: true },
         );
@@ -37,6 +38,7 @@ describe('runShortcut', () => {
 
     // Two stitches, of which the first one is selected.
     beforeEach(() => {
+        isFlat = true;
         project = new PatternProject();
         editor = new Editor(project);
         editor.selectTool('select');
@@ -86,6 +88,21 @@ describe('runShortcut', () => {
         expect(countStitches()).toBe(2);
         press('Escape', {}, input);
         expect(project.selection.cells).toEqual([]);
+    });
+
+    it('should only undo and redo in 3D', () => {
+        isFlat = false;
+        press('c', { ctrlKey: true });
+        press('v', { ctrlKey: true });
+        press('x', { ctrlKey: true });
+        press('Delete');
+        press('Escape');
+        expect(countStitches()).toBe(2);
+        expect(project.selection.cells).toEqual([0]);
+        press('z', { ctrlKey: true });
+        expect(countStitches()).toBe(0);
+        press('y', { ctrlKey: true });
+        expect(countStitches()).toBe(2);
     });
 
     it('should do nothing behind a dialog', () => {
