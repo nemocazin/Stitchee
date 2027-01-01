@@ -62,7 +62,7 @@
     "language": "Language",
     "github_project": "Project on GitHub",
     "tools": "Tools",
-    "tool_select": "Select stitches",
+    "tool_select": "Select and move stitches",
     "tool_move": "Move",
     "tool_draw": "Draw",
     "tool_fill": "Fill a color, or everything with Shift",

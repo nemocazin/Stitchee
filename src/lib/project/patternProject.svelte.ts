@@ -8,8 +8,9 @@ import {
     type SettingsChange,
 } from './patternSettings';
 import { Recoloring, type RecoloringState } from './recoloring';
-import { StitchClipboard } from './stitchClipboard';
-import { StitchSelection } from './stitchSelection.svelte';
+import { StitchClipboard } from './selection/stitchClipboard';
+import { StitchMover } from './selection/stitchMover.svelte';
+import { StitchSelection } from './selection/stitchSelection.svelte';
 import type { LoadedImage } from '$lib/image/loadImage';
 import { createBlankPattern } from '$lib/pattern/creation/createBlankPattern';
 import { createPattern, type PatternError } from '$lib/pattern/creation/createPattern';
@@ -38,6 +39,7 @@ export type ProjectSnapshot = {
  * @property clipboard The copied stitches.
  * @property error The reason why the pattern cannot be created, if any.
  * @property history The edits of the pattern.
+ * @property mover Moves the selected stitches.
  * @property pattern The current pattern, or undefined if it cannot be created.
  * @property pencil The stitch and the color to draw.
  * @property pendingChange New settings that would discard the edited stitches. They wait for the user to agree.
@@ -56,6 +58,7 @@ export class PatternProject {
     readonly pencil = new Pencil(() => this.pattern?.palette ?? []);
     readonly selection = new StitchSelection(() => this.pattern);
     readonly clipboard = new StitchClipboard(this.history, this.selection);
+    readonly mover = new StitchMover(this.history, this.selection);
 
     // The colors of the image that the user has replaced.
     readonly #recoloring = new Recoloring();

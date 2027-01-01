@@ -23,7 +23,7 @@
 
     const { display, editor, project }: Props = $props();
 
-    const { error, pattern, selection } = $derived(project);
+    const { error, mover, pattern, selection } = $derived(project);
     const { view } = $derived(editor);
 
     const errorMessages: Record<PatternError, () => string> = {
@@ -44,9 +44,10 @@
     <div class="relative min-h-0 flex-1 overflow-hidden" bind:clientWidth={view.width} bind:clientHeight={view.height}>
         {#if pattern && display.flatMode}
             <PatternCanvas displayMode={display.flatMode} {editor} {pattern} selectedCells={selection.cells} />
-            <!-- The panel starts again for each selection, so that their changes are not undone together. -->
+            <!-- The panel starts again for each selection, so that their changes are not undone together.
+                It is hidden while the stitches are moved, to show where they go. -->
             {#key selection.mask}
-                {#if selection.cells.length > 0}
+                {#if selection.cells.length > 0 && !mover.isMoving}
                     <SelectionPanel cells={selection.cells} {pattern} {project} {view} />
                 {/if}
             {/key}

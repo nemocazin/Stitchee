@@ -54,7 +54,7 @@ export type Measure = {
  */
 export type EditorTool = {
     readonly area?: CellBounds | undefined;
-    readonly cursor: 'crosshair' | 'default' | 'grab' | 'grabbing';
+    readonly cursor: 'crosshair' | 'default' | 'grab' | 'grabbing' | 'move';
     readonly hasPencilOptions: boolean;
     readonly icon: Component;
     readonly label: () => string;

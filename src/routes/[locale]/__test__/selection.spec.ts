@@ -6,7 +6,7 @@ describe('Selection', () => {
     it('should edit a stitch, then warn before discarding it', async () => {
         await renderPage();
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
-        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await page.getByRole('radio', { name: 'Select and move stitches' }).click();
 
         // The click is at the center of the pattern.
         const canvas = page.getByLabelText('Cross stitch pattern');
@@ -39,7 +39,7 @@ describe('Selection', () => {
     it('should select several stitches with the mouse, Ctrl and Shift', async () => {
         await renderPage();
         await page.getByLabelText('Drop an image here').upload(await createImageFile('flag.png', 200, ['red', 'blue']));
-        await page.getByRole('radio', { name: 'Select stitches' }).click();
+        await page.getByRole('radio', { name: 'Select and move stitches' }).click();
         const canvas = page.getByLabelText('Cross stitch pattern');
         const { height, width } = canvas.element().getBoundingClientRect();
         const cell = Math.min((width - 80) / 120, (height - 80) / 60);
@@ -63,6 +63,17 @@ describe('Selection', () => {
         await expect
             .element(page.getByRole('button', { name: 'Use #FF0000' }))
             .toHaveAttribute('aria-pressed', 'false');
+
+        // Move them by 3 cells, which hides the panel in the meantime. Then, undo the move.
+        await userEvent.dragAndDrop(canvas, canvas, {
+            sourcePosition: getPosition(-2, 0),
+            targetPosition: getPosition(1, 0),
+        });
+        await expect.element(page.getByText('12 stitches selected')).toBeInTheDocument();
+        await expect.element(page.getByText('3,591 stitches')).toBeInTheDocument();
+        await userEvent.keyboard('{Control>}z{/Control}');
+        await expect.element(page.getByText('3,591 stitches')).not.toBeInTheDocument();
+        await expect.element(page.getByText('12 stitches selected')).toBeInTheDocument();
 
         // Remove a cell, then add another one.
         await canvas.click({ modifiers: ['Control'], position: getPosition(0, 0) });
