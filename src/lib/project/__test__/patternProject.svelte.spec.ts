@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PatternProject } from '../patternProject.svelte';
+import type { LoadedImage } from '$lib/image/loadImage';
 
 /**
  * Creates an image with a red half and a blue half.
  * @returns The image, 20 pixels wide and 10 pixels high.
  */
-async function createImage(): Promise<ImageBitmap> {
+async function createImage(): Promise<LoadedImage> {
     const canvas = new OffscreenCanvas(20, 10);
     const context = canvas.getContext('2d');
     if (context) {
@@ -14,7 +15,7 @@ async function createImage(): Promise<ImageBitmap> {
         context.fillStyle = '#0000ff';
         context.fillRect(10, 0, 10, 10);
     }
-    return await createImageBitmap(canvas);
+    return { bitmap: await createImageBitmap(canvas), file: await canvas.convertToBlob() };
 }
 
 describe('PatternProject', () => {
@@ -38,7 +39,7 @@ describe('PatternProject', () => {
 
     beforeEach(async () => {
         project = new PatternProject();
-        project.changeSettings({ fileName: 'flag.png', image: await createImage() });
+        project.startFromImage(await createImage(), 'flag.png');
     });
 
     it('should start with a blank pattern, which follows the settings', () => {
@@ -68,8 +69,7 @@ describe('PatternProject', () => {
         blankProject.cancelChange();
 
         // The number of colors is used by the next import.
-        blankProject.changeSettings({ image: await createImage() });
-        blankProject.confirmChange();
+        blankProject.startFromImage(await createImage(), 'flag.png');
         expect(blankProject).toMatchObject({ pattern: { columns: 20 }, settings: { maxColors: 5, resolution: 100 } });
     });
 
@@ -95,13 +95,13 @@ describe('PatternProject', () => {
         expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
     });
 
-    it('should paste the stitches in another pattern', () => {
+    it('should paste the stitches in another pattern', async () => {
         project.selection.select({ end: 1, isAdding: false, start: 0 });
         project.clipboard.copy();
-        project.changeSettings({ image: undefined });
-        project.clipboard.paste(0);
-        expect(project.selection.cells).toEqual([0, 1]);
-        expect(listColors()).toEqual({ '#FF0000': 2 });
+        project.startFromImage(await createImage(), 'flag.png');
+        project.clipboard.paste(199);
+        expect(project.selection.cells).toEqual([198, 199]);
+        expect(listColors()).toEqual({ '#0000FF': 98, '#FF0000': 102 });
     });
 
     it('should undo and redo the edits', () => {
@@ -250,7 +250,23 @@ describe('PatternProject', () => {
         project.changeSettings({ resolution: 100 });
         expect(listColors()).toEqual({ '#0000FF': 100, '#00FF00': 100 });
 
-        project.changeSettings({ image: await createImage() });
+        project.startFromImage(await createImage(), 'flag.png');
         expect(listColors()).toEqual({ '#0000FF': 100, '#FF0000': 100 });
+    });
+
+    it('should know if some work would be lost with another image', async () => {
+        expect(project.hasEdits()).toBe(false);
+        project.changeSettings({ resolution: 50 });
+        expect(project.hasEdits()).toBe(false);
+
+        // A new color is kept with other settings, even if it cannot be undone anymore.
+        project.changePaletteColor(0, '#00FF00');
+        expect(project.hasEdits()).toBe(true);
+        project.changeSettings({ resolution: 100 });
+        expect(project.history.canUndo).toBe(false);
+        expect(project.hasEdits()).toBe(true);
+
+        project.startFromImage(await createImage(), 'flag.png');
+        expect(project.hasEdits()).toBe(false);
     });
 });

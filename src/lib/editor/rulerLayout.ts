@@ -1,7 +1,7 @@
 import type { Point } from './editorTypes';
 import type { EditorView } from './editorView.svelte';
 import type { Measure } from './tools/editorTool';
-import { clamp } from '$lib/clamp';
+import { clamp } from '$lib/shared/clamp';
 import type { CellBounds } from '$lib/pattern/cellBounds';
 import type { CellPosition } from '$lib/pattern/cellPosition';
 

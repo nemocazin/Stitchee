@@ -23,6 +23,7 @@ describe('Colors', () => {
         await expectSize(60, 60);
         await expect.element(page.getByText('#10FF30')).toBeInTheDocument();
         await page.getByLabelText('cat.png').upload(await createImageFile('dog.png'));
+        await page.getByRole('button', { name: "Don't save" }).click();
         await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
     });
 

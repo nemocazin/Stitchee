@@ -1,0 +1,71 @@
+import { page, userEvent } from 'vitest/browser';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createImageFile, expectSize, renderPage } from './pageTesting';
+
+type Ipc = typeof window.ipc;
+
+describe('Project file', () => {
+    const location = { name: 'Roses', path: 'C:/Roses.stc' };
+    const openProject = vi.fn<Ipc['openProject']>();
+    const saveProject = vi.fn<Ipc['saveProject']>();
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        vi.stubGlobal('ipc', { onWindowClose: () => () => undefined, openProject, saveProject });
+        saveProject.mockResolvedValue({ location, status: 'saved' });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('should save a project, then open it over another one', async () => {
+        await renderPage();
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await expect.element(page.getByText('Unsaved changes')).toBeInTheDocument();
+        await userEvent.keyboard('{Control>}s{/Control}');
+        await expect.element(page.getByText('Roses')).toBeInTheDocument();
+
+        // Change the pattern, then go back to the saved one.
+        await page.getByRole('radio', { name: 'Circle' }).click();
+        await expectSize(60, 60);
+        const data = saveProject.mock.lastCall?.[0].data ?? new Uint8Array();
+        openProject.mockResolvedValue({ data, location, status: 'opened' });
+        await userEvent.keyboard('{Control>}o{/Control}');
+        const alert = page.getByRole('alertdialog', { name: 'Save your changes?' });
+        await alert.getByRole('button', { name: "Don't save" }).click();
+        await expectSize(120, 60);
+        await expect.element(page.getByText('cat.png')).toBeInTheDocument();
+        await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
+        await expect.element(alert).not.toBeInTheDocument();
+    });
+
+    it('should explain why a file cannot be opened', async () => {
+        await renderPage();
+        openProject.mockResolvedValue({ data: new Uint8Array(9), location, status: 'opened' });
+        await page.getByRole('button', { exact: true, name: 'Open' }).click();
+        const alert = page.getByRole('alertdialog', { name: 'This project cannot be opened' });
+        await expect.element(alert).toHaveTextContent('"Roses" is damaged');
+        await page.getByRole('button', { name: 'OK' }).click();
+        await expect.element(alert).not.toBeInTheDocument();
+    });
+
+    it('should only ask before importing an image if some work would be lost', async () => {
+        await renderPage();
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await page.getByLabelText('cat.png').upload(await createImageFile('dog.png'));
+        await page.getByRole('button', { name: 'Change #FF0000' }).click();
+        await page.getByLabelText('Hex').fill('#00FF00');
+        await userEvent.keyboard('{Escape}');
+
+        await page.getByLabelText('dog.png').upload(await createImageFile('bird.png'));
+        const alert = page.getByRole('alertdialog', { name: 'Save your changes?' });
+        await alert.getByRole('button', { name: 'Cancel' }).click();
+        await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
+
+        await page.getByLabelText('dog.png').upload(await createImageFile('bird.png'));
+        await alert.getByRole('button', { name: "Don't save" }).click();
+        await expect.element(page.getByText('bird.png')).toBeInTheDocument();
+        await expect.element(page.getByText('#FF0000')).toBeInTheDocument();
+    });
+});

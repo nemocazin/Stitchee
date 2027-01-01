@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, type PatternSettings } from '../patternSettings';
+import { DEFAULT_SETTINGS, type SettingsChange } from '../patternSettings';
 import { SettingsDraft } from '../settingsDraft.svelte';
 
 describe('SettingsDraft', () => {
-    let changes: Partial<PatternSettings>[];
+    let changes: SettingsChange[];
     let draft: SettingsDraft;
 
     beforeEach(() => {

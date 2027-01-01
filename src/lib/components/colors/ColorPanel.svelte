@@ -4,7 +4,7 @@
     import { Button } from '$lib/components/ui/button';
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import { formatStitchCount } from '$lib/formatStitchCount';
+    import { formatStitchCount } from '$lib/shared/formatStitchCount';
     import { groupColors } from '$lib/pattern/editing/groupColors';
     import type { Pattern } from '$lib/pattern/pattern';
 

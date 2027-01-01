@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Editor } from '../editor.svelte';
-import { runShortcut } from '../shortcuts';
+import { runEditorShortcut } from '../editorShortcuts';
+import { Editor } from '$lib/editor/editor.svelte';
 import { PatternProject } from '$lib/project/patternProject.svelte';
 
-describe('runShortcut', () => {
+describe('runEditorShortcut', () => {
     let editor: Editor;
     let project: PatternProject;
     let isFlat = true;
@@ -20,7 +20,7 @@ describe('runShortcut', () => {
         target.addEventListener(
             'keydown',
             () => {
-                runShortcut(event, editor, project, isFlat);
+                runEditorShortcut(event, editor, project, isFlat);
             },
             { once: true },
         );
@@ -78,6 +78,7 @@ describe('runShortcut', () => {
     it('should leave the other keys to the browser', () => {
         expect(press('z').defaultPrevented).toBe(false);
         expect(press('r', { ctrlKey: true }).defaultPrevented).toBe(false);
+        expect(press('z', { altKey: true, ctrlKey: true }).defaultPrevented).toBe(false);
         expect(press('z', { ctrlKey: true }).defaultPrevented).toBe(true);
     });
 

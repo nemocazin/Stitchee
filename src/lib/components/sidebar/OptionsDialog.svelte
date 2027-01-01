@@ -8,7 +8,7 @@
     import * as Select from '$lib/components/ui/select';
     import { m } from '$lib/generated/paraglide/messages.js';
     import { getLocale, isLocale, locales, type Locale } from '$lib/generated/paraglide/runtime';
-    import { switchLocale } from '$lib/i18n.svelte';
+    import { switchLocale } from '$lib/shared/i18n.svelte';
 
     const PROJECT_URL = 'https://github.com/nemocazin/Stitchee';
 

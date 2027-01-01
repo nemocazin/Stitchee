@@ -23,7 +23,8 @@ describe('loadImage', () => {
         ['CAT.JPEG', 'image/jpeg'],
     ])('should load %s', async (name, type) => {
         const result = await loadImage(await createFile(name, type));
-        expect(result._unsafeUnwrap()).toMatchObject({ width: 6, height: 4 });
+        expect(result._unsafeUnwrap().bitmap).toMatchObject({ width: 6, height: 4 });
+        expect(result._unsafeUnwrap().file.type).toBe(type);
     });
 
     it('should refuse other extensions', async () => {

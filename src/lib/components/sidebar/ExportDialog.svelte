@@ -12,8 +12,9 @@
     import { DEFAULT_FABRIC_COUNT, FABRIC_COUNTS, getFinishedSize, type FabricCount } from '$lib/export/chart/fabric';
     import { saveFile } from '$lib/export/saveFile';
     import { m } from '$lib/generated/paraglide/messages.js';
-    import { formatNumber } from '$lib/i18n.svelte';
+    import { formatNumber } from '$lib/shared/i18n.svelte';
     import type { Pattern } from '$lib/pattern/pattern';
+    import { getProjectTitle } from '$lib/project/projectTitle';
 
     /**
      * @property fileName The name of the file of the image, if any.
@@ -34,8 +35,7 @@
 
     const isEmpty = $derived(pattern?.palette.some(({ count }) => count > 0) !== true);
 
-    // The name of the image, without its extension.
-    const title = $derived(fileName?.replace(/\.[^.]+$/, '') ?? m.pdf_untitled());
+    const title = $derived(getProjectTitle(fileName));
 
     const finishedSize = $derived.by(() => {
         const { height, width } = getFinishedSize(pattern ?? { columns: 0, rows: 0 }, fabricCount);

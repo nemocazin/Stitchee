@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import en from '../../../messages/en.json';
-import fr from '../../../messages/fr.json';
+import en from '../../../../messages/en.json';
+import fr from '../../../../messages/fr.json';
 
 /**
  * Lists the values expected by each message.

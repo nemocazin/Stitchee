@@ -5,9 +5,9 @@
     import SelectionPanel from './stitch/SelectionPanel.svelte';
     import type { DisplayOptions } from '$lib/editor/displayOptions.svelte';
     import type { Editor } from '$lib/editor/editor.svelte';
-    import { runShortcut } from '$lib/editor/shortcuts';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { PatternError } from '$lib/pattern/creation/createPattern';
+    import { runEditorShortcut } from '$lib/shortcuts/editorShortcuts';
     import type { PatternProject } from '$lib/project/patternProject.svelte';
 
     /**
@@ -33,7 +33,7 @@
 
 <svelte:window
     onkeydown={event => {
-        runShortcut(event, editor, project, display.flatMode !== undefined);
+        runEditorShortcut(event, editor, project, display.flatMode !== undefined);
     }}
 />
 

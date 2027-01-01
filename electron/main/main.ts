@@ -1,7 +1,10 @@
-import { app, BrowserWindow, protocol, net, screen } from 'electron';
+import { app, BrowserWindow, ipcMain, protocol, net, screen } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { pathToFileURL } from 'node:url';
+import { openProjectChannel } from './ipc/channels/openProjectChannel';
+import { saveProjectChannel } from './ipc/channels/saveProjectChannel';
+import { windowCloseChannel } from './ipc/channels/windowCloseChannel';
 import { openLinksInBrowser } from './lib/externalLinks';
 import { initializeLogging } from './lib/log';
 
@@ -82,6 +85,11 @@ function createMainWindow(): BrowserWindow {
 
     openLinksInBrowser(mainWindow);
 
+    // The page can keep the window open, to ask what to do with the changes that are not saved.
+    mainWindow.on('close', () => {
+        windowCloseChannel.send(mainWindow, undefined);
+    });
+
     // Fill the screen when it is too small for the default size (e.g. a 1080p screen with a taskbar).
     const { width, height } = screen.getPrimaryDisplay().workAreaSize;
     if (width < WINDOW_WIDTH || height < WINDOW_HEIGHT) {
@@ -106,6 +114,8 @@ app.whenReady().then(() => {
     if (!MAIN_WINDOW_VITE_DEV_SERVER_URL) {
         registerAppProtocol();
     }
+    openProjectChannel.register(ipcMain);
+    saveProjectChannel.register(ipcMain);
     createMainWindow();
 });
 

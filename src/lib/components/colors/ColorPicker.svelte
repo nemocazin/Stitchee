@@ -2,7 +2,7 @@
     import PipetteIcon from '@lucide/svelte/icons/pipette';
     import { untrack } from 'svelte';
     import ShadeArea from './ShadeArea.svelte';
-    import { clamp } from '$lib/clamp';
+    import { clamp } from '$lib/shared/clamp';
     import { Button } from '$lib/components/ui/button';
     import { Input } from '$lib/components/ui/input';
     import { parseHex, toHex } from '$lib/color/color';
