@@ -5,6 +5,7 @@ import { m } from '$lib/generated/paraglide/messages.js';
 import { decodeImage } from '$lib/image/loadImage';
 import type { PatternProject, ProjectSnapshot } from '$lib/project/patternProject.svelte';
 import { getProjectTitle } from '$lib/project/projectTitle';
+import { formatFileSize, log } from '$lib/shared/log';
 
 /** Reason why a project cannot be saved or opened. */
 export type ProjectFileError = 'damaged' | 'tooRecent' | 'unreadable' | 'unwritable';
@@ -112,6 +113,7 @@ export class ProjectFile {
     /** Replaces the project with a blank one, which has no file yet. The changes are lost. */
     createNew(): void {
         if (!this.#isBusy) {
+            log.info('New project.');
             this.#project.startBlank();
             this.#savedPosition = this.#project.history.position;
         }
@@ -156,7 +158,12 @@ export class ProjectFile {
         this.#isBusy = true;
         const result = await encodeProject(snapshot)
             .mapErr(() => ({ name, status: 'failed' as const }))
-            .andThen(data => writeProjectFile({ data, name, path }));
+            .andThen(data =>
+                writeProjectFile({ data, name, path }).map(location => {
+                    log.info(`Project saved: ${formatFileSize(data.length)}.`);
+                    return location;
+                }),
+            );
         this.#isBusy = false;
 
         return result.match(
@@ -186,11 +193,14 @@ export class ProjectFile {
 
         result.match(
             ({ image, snapshot }) => {
+                const { columns, rows } = snapshot.pattern;
+                log.info(`Project opened: ${columns} × ${rows}, ${formatFileSize(data.length)}.`);
                 this.#project.restore(snapshot, image);
                 this.#file = { location, startId: this.#project.startId };
                 this.#savedPosition = this.#project.history.position;
             },
             reason => {
+                log.warn(`The project cannot be opened: ${reason}.`);
                 this.#failure = { name: location.name, reason };
             },
         );

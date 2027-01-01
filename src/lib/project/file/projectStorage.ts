@@ -1,5 +1,6 @@
 import { err, errAsync, ok, ResultAsync } from 'neverthrow';
 import { isInApp } from '$lib/shared/isInApp';
+import { log } from '$lib/shared/log';
 
 type Ipc = typeof window.ipc;
 type OpenResponse = Awaited<ReturnType<Ipc['openProject']>>;
@@ -33,7 +34,10 @@ function useFile<Response extends { status: 'opened' | 'saved' }>(
     if (!isInApp()) {
         return errAsync(UNKNOWN_ERROR);
     }
-    return ResultAsync.fromPromise(sendRequest(), () => UNKNOWN_ERROR).andThen(response => {
+    return ResultAsync.fromPromise(sendRequest(), error => {
+        log.error('The app does not answer.', error);
+        return UNKNOWN_ERROR;
+    }).andThen(response => {
         if (response.status === 'canceled' || response.status === 'failed') {
             return err<Response, StorageError>(response);
         }

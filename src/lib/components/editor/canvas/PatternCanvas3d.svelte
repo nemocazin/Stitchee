@@ -5,6 +5,7 @@
     import IconButton from '$lib/components/shared/IconButton.svelte';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { Pattern } from '$lib/pattern/pattern';
+    import { log } from '$lib/shared/log';
     import type { PatternView3d, View3dError } from '$lib/view3d/patternView3d';
 
     /**
@@ -27,10 +28,10 @@
 
     /** Loads the 3D library, which is only done when it is needed since it is large, then creates the view. */
     async function load(): Promise<void> {
-        const module = ResultAsync.fromPromise(
-            import('$lib/view3d/patternView3d'),
-            (): View3dError => 'webglUnavailable',
-        );
+        const module = ResultAsync.fromPromise(import('$lib/view3d/patternView3d'), (error): View3dError => {
+            log.error('The 3D library cannot be loaded.', error);
+            return 'webglUnavailable';
+        });
         const result = await module.andThen(({ createPatternView3d }) => createPatternView3d(canvas));
         result.match(
             newView => {
@@ -38,6 +39,7 @@
                 if (isRemoved) {
                     newView.dispose();
                 } else {
+                    log.info('3D view opened.');
                     view = newView;
                 }
             },

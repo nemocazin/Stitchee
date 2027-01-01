@@ -6,6 +6,7 @@ import { OrbitCamera } from './orbitCamera';
 import { createFabricTexture, createThreadTexture } from './textures';
 import type { Fabric } from '$lib/pattern/cellPosition';
 import type { Pattern } from '$lib/pattern/pattern';
+import { log } from '$lib/shared/log';
 
 /** Direction of the light: from the top left, as on a desk. */
 const LIGHT_DIRECTION = new Vector3(-0.6, 0.8, 1).normalize();
@@ -186,5 +187,8 @@ export class PatternView3d {
  */
 export const createPatternView3d: (canvas: HTMLCanvasElement) => Result<PatternView3d, View3dError> = fromThrowable(
     canvas => new PatternView3d(canvas),
-    () => 'webglUnavailable',
+    error => {
+        log.error('The 3D view cannot be created.', error);
+        return 'webglUnavailable';
+    },
 );

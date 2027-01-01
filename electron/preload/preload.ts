@@ -7,6 +7,9 @@
 import { contextBridge } from 'electron';
 import { ipcApi } from './ipc/api';
 
+// Lets the page write in the logs of the app.
+import 'electron-log/preload';
+
 // Extend the global Window interface to include the IPC API.
 // This has to be an interface: a type cannot extend an existing one.
 declare global {
