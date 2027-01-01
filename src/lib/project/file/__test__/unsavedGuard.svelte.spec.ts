@@ -26,7 +26,7 @@ describe('UnsavedGuard', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         vi.stubGlobal('ipc', { onWindowClose, saveProject });
-        saveProject.mockResolvedValue({ location: { name: 'Cat', path: 'C:/Cat.stc' }, status: 'saved' });
+        saveProject.mockResolvedValue({ location: { name: 'Cat', path: 'C:/Cat.stch' }, status: 'saved' });
         project = new PatternProject();
         guard = new UnsavedGuard(new ProjectFile(project));
     });

@@ -5,7 +5,7 @@ import { createImageFile, expectSize, renderPage } from './pageTesting';
 type Ipc = typeof window.ipc;
 
 describe('Project file', () => {
-    const location = { name: 'Roses', path: 'C:/Roses.stc' };
+    const location = { name: 'Roses', path: 'C:/Roses.stch' };
     const openProject = vi.fn<Ipc['openProject']>();
     const saveProject = vi.fn<Ipc['saveProject']>();
 

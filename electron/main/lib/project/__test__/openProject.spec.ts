@@ -24,7 +24,7 @@ describe('openProject', () => {
     });
 
     it('should open a file, which can then be replaced', async () => {
-        const filePath = path.join(folder, 'Cat.stc');
+        const filePath = path.join(folder, 'Cat.stch');
         await writeFile(filePath, 'content');
         showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [filePath] });
         expect(await openProject(null)).toEqual(
@@ -36,7 +36,7 @@ describe('openProject', () => {
     });
 
     it('should report a file that cannot be read, and a canceled choice', async () => {
-        showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [path.join(folder, 'Lost.stc')] });
+        showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [path.join(folder, 'Lost.stch')] });
         expect(await openProject(null)).toEqual(err({ name: 'Lost', status: 'failed' }));
         showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] });
         expect(await openProject(null)).toEqual(err({ status: 'canceled' }));
