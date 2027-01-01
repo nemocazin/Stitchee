@@ -75,4 +75,4 @@ tasks:
             - sh: command -v npm &> /dev/null
               msg: "'npm' must be installed"
         cmds:
-            - npm run test:coverage
+            - npm run test:unit -- --run --coverage
