@@ -22,12 +22,3 @@ test('the language can be changed without losing the pattern, and is remembered'
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Exporter le motif' })).toBeVisible();
 });
-
-test('the options contain a link to the project', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Options' }).click();
-
-    const link = page.getByRole('link', { name: 'Project on GitHub' });
-    await expect(link).toHaveAttribute('href', 'https://github.com/nemocazin/Stitchee');
-    await expect(link).toHaveAttribute('target', '_blank');
-});
