@@ -35,13 +35,13 @@ describe('saveProject', () => {
     });
 
     it('should ask where to save, then replace the same file', async () => {
-        const filePath = path.join(folder, 'Cat.stc');
+        const filePath = path.join(folder, 'Cat.stch');
         showSaveDialog.mockResolvedValue({ canceled: false, filePath: path.join(folder, 'Cat') });
         expect(await save('first')).toEqual(ok({ name: 'Cat', path: filePath }));
         expect((await save('second', filePath)).isOk()).toBe(true);
         expect(showSaveDialog).toHaveBeenCalledOnce();
         expect(await readFile(filePath, 'utf8')).toBe('second');
-        expect(await readdir(folder)).toEqual(['Cat.stc']);
+        expect(await readdir(folder)).toEqual(['Cat.stch']);
     });
 
     it('should never write in a file that the user has not chosen', async () => {
@@ -53,10 +53,10 @@ describe('saveProject', () => {
     });
 
     it('should report a file that cannot be written, without leaving anything behind', async () => {
-        const filePath = path.join(folder, 'Cat.stc');
+        const filePath = path.join(folder, 'Cat.stch');
         await mkdir(filePath);
         showSaveDialog.mockResolvedValue({ canceled: false, filePath });
         expect(await save('content')).toEqual(err({ name: 'Cat', status: 'failed' }));
-        expect(await readdir(folder)).toEqual(['Cat.stc']);
+        expect(await readdir(folder)).toEqual(['Cat.stch']);
     });
 });

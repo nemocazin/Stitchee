@@ -23,7 +23,7 @@ async function importImage(project: PatternProject): Promise<void> {
 }
 
 describe('ProjectFile', () => {
-    const location = { name: 'Cat', path: 'C:/Cat.stc' };
+    const location = { name: 'Cat', path: 'C:/Cat.stch' };
     const openProject = vi.fn<Ipc['openProject']>();
     const saveProject = vi.fn<Ipc['saveProject']>();
     let project: PatternProject;

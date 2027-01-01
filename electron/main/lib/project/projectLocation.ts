@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 /** Extension of the files of the projects, without its dot. */
-export const PROJECT_EXTENSION = 'stc';
+export const PROJECT_EXTENSION = 'stch';
 
 /** The files shown in the windows that save and open a project. */
 export const PROJECT_FILTERS = [{ extensions: [PROJECT_EXTENSION], name: 'Stitchee' }];
