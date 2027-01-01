@@ -14,6 +14,9 @@ import pkg from './package.json';
 const APP_NAME = pkg.productName ?? pkg.name;
 const APP_VERSION = pkg.version;
 
+// Icon of the app. The packager adds the extension of the platform: .ico on Windows, .icns on macOS.
+const ICON_PATH = path.join(import.meta.dirname, 'electron/icons/icon');
+
 // List of locales to keep in the packaged app
 const locales = ['en-US', 'fr'];
 
@@ -36,6 +39,7 @@ const config: ForgeConfig = {
         asar: true,
         name: `${APP_NAME}-v${APP_VERSION}`,
         executableName: APP_NAME,
+        icon: ICON_PATH,
         afterExtract: [
             (extractPath, electronVersion, platform, arch, done) => {
                 // Prune unused locales
@@ -65,12 +69,16 @@ const config: ForgeConfig = {
     },
     makers: [
         // The architecture is part of the name so that both installers can be attached to the same release.
-        new MakerSquirrel(arch => ({ setupExe: `${APP_NAME}-${APP_VERSION}-win32-${arch}-setup.exe` })),
+        new MakerSquirrel(arch => ({
+            setupExe: `${APP_NAME}-${APP_VERSION}-win32-${arch}-setup.exe`,
+            setupIcon: `${ICON_PATH}.ico`,
+        })),
         new MakerZIP({}, ['darwin']),
         // RPM-based distributions no longer support 32-bit ARM.
-        ...(is32Bit ? [] : [new MakerRpm({})]),
+        ...(is32Bit ? [] : [new MakerRpm({ options: { icon: `${ICON_PATH}.png` } })]),
         new MakerDeb({
             options: {
+                icon: `${ICON_PATH}.png`,
                 // @ts-expect-error - 'compression' is supported by electron-installer-debian but missing from Forge types
                 compression: 'xz', // Stronger compression than the default 'zstd'
             },
