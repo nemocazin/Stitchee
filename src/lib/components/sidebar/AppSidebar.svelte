@@ -1,6 +1,5 @@
 <script lang="ts">
     import CircleIcon from '@lucide/svelte/icons/circle';
-    import FlowerIcon from '@lucide/svelte/icons/flower-2';
     import HideSidebarIcon from '@lucide/svelte/icons/panel-left-close';
     import SquareIcon from '@lucide/svelte/icons/square';
     import { onDestroy } from 'svelte';
@@ -10,6 +9,7 @@
     import OptionsDialog from './OptionsDialog.svelte';
     import ResolutionSettings from './ResolutionSettings.svelte';
     import ThemeToggle from './ThemeToggle.svelte';
+    import logo from '$lib/assets/logo.svg';
     import ProjectActions from '$lib/components/project/ProjectActions.svelte';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import IconButton from '$lib/components/shared/IconButton.svelte';
@@ -80,9 +80,10 @@
     inert={!isVisible}
 >
     <div class="flex w-80 shrink-0 flex-col border-r bg-card text-card-foreground">
-        <header class="flex h-16 shrink-0 items-center gap-2.5 border-b px-5">
-            <FlowerIcon class="size-6 text-ring" />
-            <h1 class="flex-1 text-lg font-semibold tracking-tight">{m.app_name()}</h1>
+        <header class="flex h-16 shrink-0 items-center border-b px-5">
+            <h1 class="flex-1">
+                <img src={logo} alt={m.app_name()} class="h-7" />
+            </h1>
             <div class="flex gap-1">
                 <ThemeToggle />
                 <IconButton label={m.sidebar_hide()} onClick={onHide}>
