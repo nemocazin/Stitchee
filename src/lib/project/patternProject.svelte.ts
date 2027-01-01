@@ -19,6 +19,7 @@ import { createCellColorEdit, createDrawEdit, createEraseEdit, createStitchEdit 
 import { createColorFillEdit, createFillEdit } from '$lib/pattern/editing/fillEdits';
 import { createPaletteEdit } from '$lib/pattern/editing/paletteEdit';
 import { EMPTY_CELL, type Pattern, type Stitch } from '$lib/pattern/pattern';
+import { formatDuration, log } from '$lib/shared/log';
 
 /**
  * Everything that must be saved to open a project again.
@@ -299,6 +300,7 @@ export class PatternProject {
     /** Creates the pattern from the settings, and starts a new history. */
     #createPattern(): void {
         const { image, maxColors, resolution, shape } = this.#settings;
+        const startTime = performance.now();
         let pattern: Pattern | undefined;
         this.#error = undefined;
         if (image) {
@@ -314,6 +316,11 @@ export class PatternProject {
             pattern = createBlankPattern(getSettingsSize(this.#settings), shape);
         }
 
+        if (pattern) {
+            const { columns, palette, rows } = pattern;
+            const duration = formatDuration(startTime);
+            log.info(`Pattern created: ${shape}, ${columns} × ${rows}, ${palette.length} colors, in ${duration}.`);
+        }
         this.selection.clear();
         this.history.reset(pattern);
     }

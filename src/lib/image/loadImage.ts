@@ -1,4 +1,5 @@
 import { err, errAsync, ok, ResultAsync } from 'neverthrow';
+import { formatFileSize, log } from '$lib/shared/log';
 
 /** Extensions of the images that can be imported. */
 export const ACCEPTED_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
@@ -47,10 +48,14 @@ function isTooLarge(image: ImageBitmap): boolean {
  * @returns The decoded image, or an error if the file is damaged or is too large.
  */
 export function decodeImage(file: Blob): ResultAsync<ImageBitmap, ImageError> {
-    const decodedImage = ResultAsync.fromPromise(createImageBitmap(file), (): ImageError => 'unreadable');
+    const decodedImage = ResultAsync.fromPromise(createImageBitmap(file), (error): ImageError => {
+        log.error('The image cannot be decoded.', file.type, formatFileSize(file.size), error);
+        return 'unreadable';
+    });
 
     return decodedImage.andThen(image => {
         if (isTooLarge(image)) {
+            log.warn(`The image is too large: ${image.width} × ${image.height}.`);
             image.close();
             return err<ImageBitmap, ImageError>('tooLarge');
         }
@@ -65,11 +70,21 @@ export function decodeImage(file: Blob): ResultAsync<ImageBitmap, ImageError> {
  */
 export function loadImage(file: File): ResultAsync<LoadedImage, ImageError> {
     if (!hasAcceptedExtension(file.name)) {
+        log.warn('The image is not supported.', file.type);
         return errAsync('unsupported');
     }
 
     // The extension proves nothing: decoding fails if the content is not an image.
-    return ResultAsync.fromPromise(file.arrayBuffer(), (): ImageError => 'unreadable')
+    return ResultAsync.fromPromise(file.arrayBuffer(), (error): ImageError => {
+        log.error('The file of the image cannot be read.', error);
+        return 'unreadable';
+    })
         .map(content => new Blob([content], { type: file.type }))
-        .andThen(content => decodeImage(content).map(bitmap => ({ bitmap, file: content })));
+        .andThen(content =>
+            decodeImage(content).map(bitmap => {
+                const { height, width } = bitmap;
+                log.info(`Image loaded: ${content.type}, ${width} × ${height}, ${formatFileSize(content.size)}.`);
+                return { bitmap, file: content };
+            }),
+        );
 }

@@ -10,6 +10,7 @@ import { listThreads } from './chart/threads';
 import { fitText, writeText, writeTitle } from './drawing/writeText';
 import { m } from '$lib/generated/paraglide/messages.js';
 import type { Pattern } from '$lib/pattern/pattern';
+import { formatDuration, formatFileSize, log } from '$lib/shared/log';
 
 /** Reason why a PDF cannot be created: the pattern is too large for the memory. */
 export type PdfError = 'pdfFailed';
@@ -84,8 +85,16 @@ async function drawPdf(content: PdfContent): Promise<jsPDF> {
  * @returns The file, or an error if it cannot be created.
  */
 export function createPdf(content: PdfContent): ResultAsync<Blob, PdfError> {
+    const startTime = performance.now();
     return ResultAsync.fromPromise(
         drawPdf(content).then(document => document.output('blob')),
-        (): PdfError => 'pdfFailed',
-    );
+        (error): PdfError => {
+            log.error('The PDF cannot be created.', error);
+            return 'pdfFailed';
+        },
+    ).map(file => {
+        const pageCount = countPdfPages(content.pattern);
+        log.info(`PDF created: ${pageCount} pages, ${formatFileSize(file.size)}, in ${formatDuration(startTime)}.`);
+        return file;
+    });
 }

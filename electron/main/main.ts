@@ -6,7 +6,7 @@ import { openProjectChannel } from './ipc/channels/openProjectChannel';
 import { saveProjectChannel } from './ipc/channels/saveProjectChannel';
 import { windowCloseChannel } from './ipc/channels/windowCloseChannel';
 import { openLinksInBrowser } from './lib/externalLinks';
-import { initializeLogging } from './lib/log';
+import { initializeLogging } from './lib/log/initializeLogging';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {

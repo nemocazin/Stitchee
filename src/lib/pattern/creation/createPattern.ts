@@ -4,6 +4,7 @@ import { EMPTY_CELL, getStitchCode, isInsideShape, type Pattern, type PatternSha
 import { getImagePatternSize, getSourceArea, type ImageArea } from './patternSize';
 import { VALUES_PER_PIXEL } from './pixels';
 import { reduceColors } from './reduceColors';
+import { log } from '$lib/shared/log';
 
 /** Opacity from which a pixel becomes a stitch, from 0 to 255. */
 const MIN_ALPHA = 128;
@@ -30,6 +31,7 @@ function resizeImage(
 ): Result<ImageData, PatternError> {
     const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
     if (!context) {
+        log.error(`There is no canvas of ${width} × ${height}.`);
         return err('outOfMemory');
     }
 
@@ -40,7 +42,10 @@ function resizeImage(
 
     return Result.fromThrowable(
         () => context.getImageData(0, 0, width, height),
-        (): PatternError => 'outOfMemory',
+        (error): PatternError => {
+            log.error(`The pixels of a canvas of ${width} × ${height} cannot be read.`, error);
+            return 'outOfMemory';
+        },
     )();
 }
 

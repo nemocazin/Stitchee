@@ -8,6 +8,7 @@ import {
     type ProjectHeader,
 } from './projectHeader';
 import type { ProjectSnapshot } from '$lib/project/patternProject.svelte';
+import { log } from '$lib/shared/log';
 
 /** Number of bytes that give the length of the header. */
 const LENGTH_SIZE = Uint32Array.BYTES_PER_ELEMENT;
@@ -58,10 +59,10 @@ export function encodeProject({
         new Uint8Array(stitchCodes),
         imageFile ?? '',
     ]);
-    return ResultAsync.fromPromise(
-        transformContent(content, new CompressionStream('gzip')),
-        () => 'outOfMemory' as const,
-    ).map(bytes => new Uint8Array(bytes));
+    return ResultAsync.fromPromise(transformContent(content, new CompressionStream('gzip')), error => {
+        log.error('The project cannot be compressed.', error);
+        return 'outOfMemory' as const;
+    }).map(bytes => new Uint8Array(bytes));
 }
 
 /**
@@ -116,6 +117,9 @@ export function decodeProject(data: Uint8Array): ResultAsync<ProjectSnapshot, De
     // The compression contains a checksum, so a file that has been altered is refused here.
     return ResultAsync.fromPromise(
         transformContent(new Blob([new Uint8Array(data)]), new DecompressionStream('gzip')),
-        (): DecodingError => 'damaged',
+        (error): DecodingError => {
+            log.warn('The project cannot be decompressed.', error);
+            return 'damaged';
+        },
     ).andThen(parseContent);
 }
