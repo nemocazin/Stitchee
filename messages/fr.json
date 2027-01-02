@@ -79,7 +79,6 @@
     "display_3d": "3D",
     "view3d_label": "Motif en point de croix en 3D",
     "view3d_hint": "Glisse pour tourner, clic droit pour déplacer, molette pour zoomer",
-    "view3d_reset": "Réinitialiser la vue",
     "view3d_error": "La vue 3D ne peut pas s’ouvrir. La carte graphique ne la prend peut-être pas en charge.",
     "undo": "Annuler",
     "redo": "Rétablir",

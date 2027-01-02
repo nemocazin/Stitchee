@@ -7,10 +7,10 @@
     import { slide } from 'svelte/transition';
     import HistoryButtons from './HistoryButtons.svelte';
     import PencilOptions from './PencilOptions.svelte';
+    import ToolbarSeparator from './ToolbarSeparator.svelte';
     import ZoomControls from './ZoomControls.svelte';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import IconButton from '$lib/components/shared/IconButton.svelte';
-    import { Separator } from '$lib/components/ui/separator';
     import type { DisplayOptions } from '$lib/editor/displayOptions.svelte';
     import type { Editor } from '$lib/editor/editor.svelte';
     import { m } from '$lib/generated/paraglide/messages.js';
@@ -22,15 +22,17 @@
     /**
      * @property display How the app is displayed.
      * @property editor The editor to control.
+     * @property onFit Called when the user wants to see the whole pattern.
      * @property project The project to edit.
      */
     type Props = {
         display: DisplayOptions;
         editor: Editor;
+        onFit: () => void;
         project: PatternProject;
     };
 
-    const { display, editor, project }: Props = $props();
+    const { display, editor, onFit, project }: Props = $props();
 
     const { history, pattern, pencil } = $derived(project);
 
@@ -70,7 +72,7 @@
                 >
                     <ShowSidebarIcon class="size-5" />
                 </IconButton>
-                <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+                <ToolbarSeparator />
             </div>
         {/if}
 
@@ -87,7 +89,7 @@
         />
     </div>
 
-    <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+    <ToolbarSeparator />
 
     <!-- Display mode -->
     <ChoiceGroup
@@ -108,7 +110,7 @@
         Without enough space, it is a second row over the view, which keeps its size. -->
     {#if pattern && display.flatMode && editor.tool.hasPencilOptions}
         {#if !isCompact}
-            <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+            <ToolbarSeparator />
         {/if}
         <div
             class={[
@@ -126,7 +128,13 @@
     <!-- History and zoom -->
     <div class={['ml-auto flex shrink-0 items-center', { 'gap-1': isCompact, 'gap-3': !isCompact }]}>
         <HistoryButtons {history} />
-        <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
-        <ZoomControls {isCompact} isDisabled={!pattern || !display.flatMode} view={editor.view} />
+        <ToolbarSeparator />
+        <ZoomControls
+            hasPattern={pattern !== undefined}
+            {isCompact}
+            isFlat={display.flatMode !== undefined}
+            {onFit}
+            view={editor.view}
+        />
     </div>
 </div>

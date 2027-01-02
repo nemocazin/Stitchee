@@ -26,6 +26,17 @@
     const { error, mover, pattern, selection } = $derived(project);
     const { view } = $derived(editor);
 
+    let canvas3d = $state<PatternCanvas3d>();
+
+    /** Shows the whole pattern, in the current display mode. */
+    function fitPattern(): void {
+        if (display.flatMode) {
+            view.fit();
+        } else {
+            canvas3d?.resetView();
+        }
+    }
+
     const errorMessages: Record<PatternError, () => string> = {
         outOfMemory: m.error_out_of_memory,
     };
@@ -38,7 +49,7 @@
 />
 
 <main class="flex min-h-0 min-w-0 flex-col">
-    <EditorToolbar {display} {editor} {project} />
+    <EditorToolbar {display} {editor} onFit={fitPattern} {project} />
 
     <!-- View -->
     <div class="relative min-h-0 flex-1 overflow-hidden" bind:clientWidth={view.width} bind:clientHeight={view.height}>
@@ -52,7 +63,7 @@
                 {/if}
             {/key}
         {:else if pattern}
-            <PatternCanvas3d {pattern} />
+            <PatternCanvas3d bind:this={canvas3d} {pattern} />
         {:else if error}
             <p class="flex size-full items-center justify-center text-destructive" role="alert">
                 {errorMessages[error]()}

@@ -1,11 +1,11 @@
 <script lang="ts">
     import MoreIcon from '@lucide/svelte/icons/ellipsis';
     import MirrorOptions from './MirrorOptions.svelte';
+    import ToolbarSeparator from './ToolbarSeparator.svelte';
     import StitchButton from '../stitch/StitchButton.svelte';
     import StitchColorChooser from '../stitch/StitchColorChooser.svelte';
     import { Button } from '$lib/components/ui/button';
     import * as Popover from '$lib/components/ui/popover';
-    import { Separator } from '$lib/components/ui/separator';
     import { m } from '$lib/generated/paraglide/messages.js';
     import { STITCHES, type PatternColor, type Stitch } from '$lib/pattern/pattern';
     import type { Pencil } from '$lib/project/pencil.svelte';
@@ -90,7 +90,7 @@
             pencil.mirror = newMirror;
         }}
     />
-    <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+    <ToolbarSeparator />
 {/if}
 
 <!-- Stitches -->

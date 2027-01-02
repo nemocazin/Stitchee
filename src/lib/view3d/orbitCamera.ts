@@ -61,7 +61,10 @@ export class OrbitCamera {
         this.#controls.maxDistance = distance * 2;
         this.#controls.target.set(0, 0, 0);
         this.camera.position.copy(START_DIRECTION).multiplyScalar(distance);
-        this.#controls.update();
+
+        // Unlike an update, a reset also stops the movement that continues after the user releases the pointer.
+        this.#controls.saveState();
+        this.#controls.reset();
     }
 
     /**

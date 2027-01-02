@@ -79,7 +79,6 @@
     "display_3d": "3D",
     "view3d_label": "Cross stitch pattern in 3D",
     "view3d_hint": "Drag to turn, right-click to move, scroll to zoom",
-    "view3d_reset": "Reset the view",
     "view3d_error": "The 3D view cannot be opened. The graphics card may not support it.",
     "undo": "Undo",
     "redo": "Redo",
