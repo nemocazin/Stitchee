@@ -64,6 +64,19 @@ export class Editor {
         this.#toolName = name;
     }
 
+    /**
+     * Selects the tool of a key, unless a tool is being used.
+     * @param key The pressed key, in lower case.
+     */
+    selectToolByKey(key: string): void {
+        const tool = this.tools.find(({ key: toolKey }) => toolKey === key);
+
+        // Selecting the same tool again would remove what it shows.
+        if (tool && tool !== this.tool && !this.#pressedTool) {
+            this.selectTool(tool.name);
+        }
+    }
+
     /** Removes what the selected tool shows, such as the selection. */
     clear(): void {
         this.tool.onClear?.();
@@ -103,14 +116,14 @@ export class Editor {
     }
 
     /**
-     * Pastes the copied stitches from the cell under the pointer, or from the middle of the view if the pointer is not over it.
+     * Pastes the copied stitches from the cell under the pointer, or from the middle of the fitted pattern if the pointer is not over it.
      * @details The select tool is then used, because the pasted stitches are selected.
      */
     paste(): void {
         if (this.#project.clipboard.isEmpty || this.#pressedTool) {
             return;
         }
-        const { x, y } = this.#pointerPosition ?? { x: this.view.width / 2, y: this.view.height / 2 };
+        const { x, y } = this.#pointerPosition ?? this.view.center;
         this.selectTool('select');
         this.#project.clipboard.paste(this.view.getClosestCell(x, y));
     }

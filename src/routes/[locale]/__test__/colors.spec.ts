@@ -80,7 +80,7 @@ describe('Colors', () => {
         await page.getByRole('button', { name: 'Change #0000FF' }).click();
         await hexField.fill('#00FF00');
         await userEvent.keyboard('{Escape}');
-        await expect.element(page.getByText('#00FF00')).toBeInTheDocument();
+        await expect.element(page.getByText('#00FF00', { exact: true })).toBeInTheDocument();
         await page.getByRole('radio', { name: 'Circle' }).click();
         await expectSize(60, 60);
         await expect.element(page.getByText('#00FF00')).toBeInTheDocument();

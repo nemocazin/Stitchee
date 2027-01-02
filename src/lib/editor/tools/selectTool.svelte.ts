@@ -24,6 +24,7 @@ type Marquee = SelectionArea & {
 export class SelectTool implements EditorTool {
     readonly hasPencilOptions = false;
     readonly icon = SelectIcon;
+    readonly key = 'v';
     readonly label = m.tool_select;
     readonly name = 'select';
     readonly usesPencilColor = false;

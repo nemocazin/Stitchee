@@ -10,6 +10,7 @@ import type { PatternProject } from '$lib/project/patternProject.svelte';
 export class DrawTool extends StrokeTool implements EditorTool {
     readonly hasPencilOptions = true;
     readonly icon = PencilIcon;
+    readonly key = 'b';
     readonly label = m.tool_draw;
     readonly name = 'draw';
     readonly usesPencilColor = true;

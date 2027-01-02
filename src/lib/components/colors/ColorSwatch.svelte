@@ -1,5 +1,6 @@
 <script lang="ts">
     import ColorPicker from './ColorPicker.svelte';
+    import Hint from '$lib/components/shared/Hint.svelte';
     import * as Popover from '$lib/components/ui/popover';
     import { m } from '$lib/generated/paraglide/messages.js';
     import { cn } from '$lib/utils';
@@ -38,24 +39,32 @@
 </script>
 
 {#if isCopying}
-    <button
-        type="button"
-        class={cn(swatchClass, 'cursor-crosshair', isCopyTarget && 'ring-3 ring-ring')}
-        style:background-color={hex}
-        aria-label={m.color_copy({ hex })}
-        title={m.color_copy({ hex })}
-        onclick={() => {
-            onCopy(hex);
-        }}
-    ></button>
+    <Hint label={m.color_copy({ hex })} side="left">
+        {#snippet children(props)}
+            <button
+                {...props}
+                type="button"
+                class={cn(swatchClass, 'cursor-crosshair', isCopyTarget && 'ring-3 ring-ring')}
+                style:background-color={hex}
+                aria-label={m.color_copy({ hex })}
+                onclick={() => {
+                    onCopy(hex);
+                }}
+            ></button>
+        {/snippet}
+    </Hint>
 {:else}
     <Popover.Root bind:open={() => isOpen, onOpenChange}>
-        <Popover.Trigger
-            class={cn(swatchClass, isOpen && 'ring-3 ring-ring')}
-            style="background-color: {hex}"
-            aria-label={m.color_edit({ hex })}
-            title={m.color_edit({ hex })}
-        />
+        <Hint label={m.color_edit({ hex })} side="left">
+            {#snippet children(props)}
+                <Popover.Trigger
+                    {...props}
+                    class={cn(swatchClass, isOpen && 'ring-3 ring-ring')}
+                    style="background-color: {hex}"
+                    aria-label={m.color_edit({ hex })}
+                />
+            {/snippet}
+        </Hint>
         <Popover.Content side="left" align="start" sideOffset={12} class="w-64 gap-3 p-3">
             <ColorPicker {hex} {onChange} onCopyStart={handleCopyStart} />
         </Popover.Content>

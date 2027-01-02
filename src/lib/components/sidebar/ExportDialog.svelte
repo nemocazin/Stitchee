@@ -4,6 +4,7 @@
     import PaletteIcon from '@lucide/svelte/icons/palette';
     import CloseIcon from '@lucide/svelte/icons/x';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
+    import Hint from '$lib/components/shared/Hint.svelte';
     import { Button, buttonVariants } from '$lib/components/ui/button';
     import * as Dialog from '$lib/components/ui/dialog';
     import * as Select from '$lib/components/ui/select';
@@ -94,13 +95,17 @@
     <Dialog.Content class="gap-6 p-6 sm:max-w-md" showCloseButton={false}>
         <Dialog.Header class="flex-row items-center justify-between">
             <Dialog.Title class="text-lg">{m.export_title()}</Dialog.Title>
-            <Dialog.Close
-                class={buttonVariants({ size: 'icon', variant: 'ghost' })}
-                aria-label={m.export_close()}
-                title={m.export_close()}
-            >
-                <CloseIcon />
-            </Dialog.Close>
+            <Hint label={m.export_close()}>
+                {#snippet children(props)}
+                    <Dialog.Close
+                        {...props}
+                        class={buttonVariants({ size: 'icon', variant: 'ghost' })}
+                        aria-label={m.export_close()}
+                    >
+                        <CloseIcon />
+                    </Dialog.Close>
+                {/snippet}
+            </Hint>
         </Dialog.Header>
 
         {#if pattern}

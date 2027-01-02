@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import ColorPicker from '$lib/components/colors/ColorPicker.svelte';
+    import Hint from '$lib/components/shared/Hint.svelte';
     import { Button } from '$lib/components/ui/button';
     import { m } from '$lib/generated/paraglide/messages.js';
     import type { PatternColor } from '$lib/pattern/pattern';
@@ -19,7 +20,7 @@
         palette: PatternColor[];
     };
 
-    const { children, hex, onChange, palette }: Props = $props();
+    const { children: buttons, hex, onChange, palette }: Props = $props();
 
     // Color shown by the picker when there is no current one.
     const DEFAULT_COLOR = '#000000';
@@ -43,20 +44,24 @@
 {:else}
     <div class="-m-1 grid max-h-32 grid-cols-7 gap-2 overflow-y-auto p-1" role="group" aria-label={m.stitch_color()}>
         {#each colors as color (color)}
-            <button
-                type="button"
-                class={cn(
-                    'aspect-square cursor-pointer rounded-md border border-foreground/15 outline-none hover:ring-2 hover:ring-ring/50 focus-visible:ring-2 focus-visible:ring-ring',
-                    color === hex && 'ring-2 ring-ring',
-                )}
-                style:background-color={color}
-                aria-label={m.stitch_use_color({ hex: color })}
-                aria-pressed={color === hex}
-                title={color}
-                onclick={() => {
-                    onChange(color);
-                }}
-            ></button>
+            <Hint label={color}>
+                {#snippet children(props)}
+                    <button
+                        {...props}
+                        type="button"
+                        class={cn(
+                            'aspect-square cursor-pointer rounded-md border border-foreground/15 outline-none hover:ring-2 hover:ring-ring/50 focus-visible:ring-2 focus-visible:ring-ring',
+                            color === hex && 'ring-2 ring-ring',
+                        )}
+                        style:background-color={color}
+                        aria-label={m.stitch_use_color({ hex: color })}
+                        aria-pressed={color === hex}
+                        onclick={() => {
+                            onChange(color);
+                        }}
+                    ></button>
+                {/snippet}
+            </Hint>
         {/each}
     </div>
 {/if}
@@ -71,5 +76,5 @@
             {/if}
         </Button>
     {/if}
-    {@render children?.()}
+    {@render buttons?.()}
 </div>

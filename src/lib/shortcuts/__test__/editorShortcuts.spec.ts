@@ -70,6 +70,27 @@ describe('runEditorShortcut', () => {
         expect(countStitches()).toBe(1);
     });
 
+    it('should select a tool with a key pressed alone', () => {
+        press('b');
+        expect(editor.tool.name).toBe('draw');
+        press('e', { ctrlKey: true });
+        press('e', { altKey: true });
+        press('E', { shiftKey: true });
+        press('e', {}, document.body.appendChild(document.createElement('input')));
+        expect(editor.tool.name).toBe('draw');
+
+        // The key is in upper case with Caps Lock.
+        press('E');
+        expect(editor.tool.name).toBe('erase');
+    });
+
+    it('should leave the letters to an open menu', () => {
+        const menu = document.body.appendChild(document.createElement('div'));
+        menu.role = 'menu';
+        press('b', {}, menu.appendChild(document.createElement('button')));
+        expect(editor.tool.name).toBe('select');
+    });
+
     it('should clear the selection', () => {
         press('Escape');
         expect(project.selection.cells).toEqual([]);
@@ -98,6 +119,8 @@ describe('runEditorShortcut', () => {
         press('x', { ctrlKey: true });
         press('Delete');
         press('Escape');
+        press('b');
+        expect(editor.tool.name).toBe('select');
         expect(countStitches()).toBe(2);
         expect(project.selection.cells).toEqual([0]);
         press('z', { ctrlKey: true });

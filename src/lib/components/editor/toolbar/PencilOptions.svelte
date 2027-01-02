@@ -4,6 +4,7 @@
     import ToolbarSeparator from './ToolbarSeparator.svelte';
     import StitchButton from '../stitch/StitchButton.svelte';
     import StitchColorChooser from '../stitch/StitchColorChooser.svelte';
+    import Hint from '$lib/components/shared/Hint.svelte';
     import { Button } from '$lib/components/ui/button';
     import * as Popover from '$lib/components/ui/popover';
     import { m } from '$lib/generated/paraglide/messages.js';
@@ -65,12 +66,16 @@
 
 <!-- Color -->
 <Popover.Root>
-    <Popover.Trigger
-        class="size-8 shrink-0 cursor-pointer rounded-lg border border-foreground/15 outline-none hover:ring-3 hover:ring-ring/50 focus-visible:ring-3 focus-visible:ring-ring"
-        style="background-color: {hex}"
-        aria-label={m.pencil_color({ hex })}
-        title={m.pencil_color({ hex })}
-    />
+    <Hint label={m.pencil_color({ hex })}>
+        {#snippet children(props)}
+            <Popover.Trigger
+                {...props}
+                class="size-8 shrink-0 cursor-pointer rounded-lg border border-foreground/15 outline-none hover:ring-3 hover:ring-ring/50 focus-visible:ring-3 focus-visible:ring-ring"
+                style="background-color: {hex}"
+                aria-label={m.pencil_color({ hex })}
+            />
+        {/snippet}
+    </Hint>
     <Popover.Content align="start" sideOffset={12} class="w-64 gap-3 p-3">
         <StitchColorChooser
             {hex}
@@ -100,13 +105,17 @@
     {/each}
     {#if hiddenStitches.length > 0}
         <Popover.Root bind:open={isMenuOpen}>
-            <Popover.Trigger>
-                {#snippet child({ props })}
-                    <Button {...props} variant="ghost" size="icon" aria-label={m.stitch_more()} title={m.stitch_more()}>
-                        <MoreIcon />
-                    </Button>
+            <Hint label={m.stitch_more()}>
+                {#snippet children(hintProps)}
+                    <Popover.Trigger {...hintProps}>
+                        {#snippet child({ props })}
+                            <Button {...props} variant="ghost" size="icon" aria-label={m.stitch_more()}>
+                                <MoreIcon />
+                            </Button>
+                        {/snippet}
+                    </Popover.Trigger>
                 {/snippet}
-            </Popover.Trigger>
+            </Hint>
             <Popover.Content align="end" sideOffset={12} class="grid w-auto grid-cols-4 gap-1 p-2">
                 {#each hiddenStitches as value (value)}
                     <StitchButton isSelected={false} stitch={value} onSelect={selectStitch} />

@@ -9,6 +9,7 @@ export class PickTool implements EditorTool {
     readonly cursor = 'crosshair';
     readonly hasPencilOptions = false;
     readonly icon = PipetteIcon;
+    readonly key = 'i';
     readonly label = m.tool_pick;
     readonly name = 'pick';
     readonly usesPencilColor = true;

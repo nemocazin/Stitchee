@@ -5,6 +5,7 @@
     import FileFailureDialog from '$lib/components/project/FileFailureDialog.svelte';
     import UnsavedDialog from '$lib/components/project/UnsavedDialog.svelte';
     import AppSidebar from '$lib/components/sidebar/AppSidebar.svelte';
+    import * as Tooltip from '$lib/components/ui/tooltip';
     import { DisplayOptions } from '$lib/editor/displayOptions.svelte';
     import type { LoadedImage } from '$lib/image/loadImage';
     import { ProjectFile } from '$lib/project/file/projectFile.svelte';
@@ -69,45 +70,48 @@
     }}
 />
 
-<div
-    class={[
-        'grid h-screen grid-rows-[minmax(0,1fr)] transition-[grid-template-columns] duration-200 motion-reduce:transition-none',
-        {
-            'grid-cols-[20rem_minmax(0,1fr)_20rem]': display.isSidebarVisible,
-            'grid-cols-[0rem_minmax(0,1fr)_20rem]': !display.isSidebarVisible,
-        },
-    ]}
->
-    <AppSidebar
-        {file}
-        isVisible={display.isSidebarVisible}
-        pattern={project.pattern}
-        settings={project.settings}
-        onHide={() => {
-            display.isSidebarVisible = false;
+<!-- The hints share a delay: once one is shown, the next ones are shown at once. -->
+<Tooltip.Provider delayDuration={500} ignoreNonKeyboardFocus>
+    <div
+        class={[
+            'grid h-screen grid-rows-[minmax(0,1fr)] transition-[grid-template-columns] duration-200 motion-reduce:transition-none',
+            {
+                'grid-cols-[20rem_minmax(0,1fr)_20rem]': display.isSidebarVisible,
+                'grid-cols-[0rem_minmax(0,1fr)_20rem]': !display.isSidebarVisible,
+            },
+        ]}
+    >
+        <AppSidebar
+            {file}
+            isVisible={display.isSidebarVisible}
+            pattern={project.pattern}
+            settings={project.settings}
+            onHide={() => {
+                display.isSidebarVisible = false;
+            }}
+            onImport={importImage}
+            onNew={createProject}
+            onOpen={openProject}
+            onSettingsChange={change => {
+                project.changeSettings(change);
+            }}
+        />
+        <!-- A new image and another project start with a new editor. -->
+        {#key project.startId}
+            <EditorWorkspace {display} {project} />
+        {/key}
+    </div>
+
+    <DiscardDialog
+        isOpen={project.pendingChange !== undefined}
+        onCancel={() => {
+            project.cancelChange();
         }}
-        onImport={importImage}
-        onNew={createProject}
-        onOpen={openProject}
-        onSettingsChange={change => {
-            project.changeSettings(change);
+        onConfirm={() => {
+            project.confirmChange();
         }}
     />
-    <!-- A new image and another project start with a new editor. -->
-    {#key project.startId}
-        <EditorWorkspace {display} {project} />
-    {/key}
-</div>
 
-<DiscardDialog
-    isOpen={project.pendingChange !== undefined}
-    onCancel={() => {
-        project.cancelChange();
-    }}
-    onConfirm={() => {
-        project.confirmChange();
-    }}
-/>
-
-<UnsavedDialog {guard} />
-<FileFailureDialog {file} />
+    <UnsavedDialog {guard} />
+    <FileFailureDialog {file} />
+</Tooltip.Provider>

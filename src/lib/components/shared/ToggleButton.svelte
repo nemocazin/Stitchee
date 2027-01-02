@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import Hint from './Hint.svelte';
     import { Button } from '$lib/components/ui/button';
 
     /**
@@ -15,17 +16,21 @@
         onClick: () => void;
     };
 
-    const { children, isPressed, label, onClick }: Props = $props();
+    const { children: icon, isPressed, label, onClick }: Props = $props();
 </script>
 
-<Button
-    variant="ghost"
-    size="icon"
-    class="aria-pressed:bg-selected aria-pressed:text-selected-foreground"
-    aria-label={label}
-    aria-pressed={isPressed}
-    title={label}
-    onclick={onClick}
->
-    {@render children()}
-</Button>
+<Hint {label}>
+    {#snippet children(props)}
+        <Button
+            {...props}
+            variant="ghost"
+            size="icon"
+            class="aria-pressed:bg-selected aria-pressed:text-selected-foreground"
+            aria-label={label}
+            aria-pressed={isPressed}
+            onclick={onClick}
+        >
+            {@render icon()}
+        </Button>
+    {/snippet}
+</Hint>

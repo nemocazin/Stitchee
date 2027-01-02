@@ -1,6 +1,6 @@
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
-import { createImageFile, expectSize, renderPage } from './pageTesting';
+import { createImageFile, expectSize, getCellPosition, renderPage } from './pageTesting';
 
 describe('Selection', () => {
     it('should edit a stitch, then warn before discarding it', async () => {
@@ -41,18 +41,7 @@ describe('Selection', () => {
         await page.getByLabelText('Drop an image here').upload(await createImageFile('flag.png', 200, ['red', 'blue']));
         await page.getByRole('radio', { name: 'Select and move stitches' }).click();
         const canvas = page.getByLabelText('Cross stitch pattern');
-        const { height, width } = canvas.element().getBoundingClientRect();
-        const cell = Math.min((width - 80) / 120, (height - 80) / 60);
-
-        /**
-         * Finds a position on the canvas.
-         * @param column The number of cells from the center of the pattern.
-         * @param row The number of cells from the center of the pattern.
-         * @returns The position of the middle of the cell.
-         */
-        function getPosition(column: number, row: number): { x: number; y: number } {
-            return { x: width / 2 + (column + 0.5) * cell, y: height / 2 + (row + 0.5) * cell };
-        }
+        const getPosition = (column: number, row: number) => getCellPosition({ columns: 120, rows: 60 }, column, row);
 
         // Drag over 4 × 3 cells, on both colors.
         await userEvent.dragAndDrop(canvas, canvas, {
@@ -90,7 +79,7 @@ describe('Selection', () => {
         // A click outside of the pattern unselects everything.
         await canvas.click({ position: getPosition(-5, -5) });
         await expect.element(page.getByRole('region', { name: 'Selection' })).toBeInTheDocument();
-        await canvas.click({ position: { x: 5, y: height - 5 } });
+        await canvas.click({ position: { x: 5, y: 5 } });
         await expect.element(page.getByRole('region', { name: 'Selection' })).not.toBeInTheDocument();
     });
 });

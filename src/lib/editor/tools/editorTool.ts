@@ -40,6 +40,7 @@ export type Measure = {
  * @property cursor The CSS cursor to show over the pattern.
  * @property hasPencilOptions True to show the stitches and the color of the pencil in the toolbar.
  * @property icon The icon of its button.
+ * @property key The key that selects the tool, in lower case. Most of them are the ones of the usual drawing apps.
  * @property label Gives the description of its button.
  * @property measure The distance to show over the pattern, if any.
  * @property mirror The directions in which the tool reflects what it does, or undefined if it cannot use a mirror.
@@ -57,6 +58,7 @@ export type EditorTool = {
     readonly cursor: 'crosshair' | 'default' | 'grab' | 'grabbing' | 'move';
     readonly hasPencilOptions: boolean;
     readonly icon: Component;
+    readonly key: string;
     readonly label: () => string;
     readonly measure?: Measure | undefined;
     readonly mirror?: Mirror | undefined;

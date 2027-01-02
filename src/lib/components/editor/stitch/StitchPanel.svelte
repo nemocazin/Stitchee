@@ -2,6 +2,7 @@
     import TrashIcon from '@lucide/svelte/icons/trash-2';
     import StitchButton from './StitchButton.svelte';
     import StitchColorChooser from './StitchColorChooser.svelte';
+    import Hint from '$lib/components/shared/Hint.svelte';
     import { Button } from '$lib/components/ui/button';
     import { m } from '$lib/generated/paraglide/messages.js';
     import { STITCHES, type PatternColor, type Stitch } from '$lib/pattern/pattern';
@@ -34,7 +35,11 @@
 </div>
 
 <StitchColorChooser {hex} {palette} onChange={onColorChange}>
-    <Button variant="destructive" size="icon" onclick={onErase} aria-label={m.stitch_erase()} title={m.stitch_erase()}>
-        <TrashIcon />
-    </Button>
+    <Hint label={m.stitch_erase()} shortcut={m.shortcut_delete()}>
+        {#snippet children(props)}
+            <Button {...props} variant="destructive" size="icon" onclick={onErase} aria-label={m.stitch_erase()}>
+                <TrashIcon />
+            </Button>
+        {/snippet}
+    </Hint>
 </StitchColorChooser>
