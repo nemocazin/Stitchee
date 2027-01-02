@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Hint from './Hint.svelte';
     import { clamp } from '$lib/shared/clamp';
     import { Input } from '$lib/components/ui/input';
 
@@ -44,14 +45,18 @@
     }
 </script>
 
-<Input
-    class="text-center tabular-nums"
-    type="number"
-    {min}
-    {max}
-    bind:value={draft}
-    aria-label={label}
-    title={label}
-    onchange={handleChange}
-    onkeydown={handleKeyDown}
-/>
+<Hint {label}>
+    {#snippet children(props)}
+        <Input
+            {...props}
+            class="text-center tabular-nums"
+            type="number"
+            {min}
+            {max}
+            bind:value={draft}
+            aria-label={label}
+            onchange={handleChange}
+            onkeydown={handleKeyDown}
+        />
+    {/snippet}
+</Hint>

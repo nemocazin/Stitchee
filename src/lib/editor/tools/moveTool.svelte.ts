@@ -7,6 +7,7 @@ import { m } from '$lib/generated/paraglide/messages.js';
 export class MoveTool implements EditorTool {
     readonly hasPencilOptions = false;
     readonly icon = HandIcon;
+    readonly key = 'h';
     readonly label = m.tool_move;
     readonly name = 'move';
     readonly usesPencilColor = false;

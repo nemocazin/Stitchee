@@ -49,6 +49,24 @@ function isTextField(target: EventTarget | null): boolean {
 }
 
 /**
+ * Checks if the focus is in an open menu or list, where the letters go to the item that starts with them.
+ * @param target The element that has the focus.
+ * @returns True for a menu or a list.
+ */
+function isMenu(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest('[role="menu"], [role="listbox"]') !== null;
+}
+
+/**
+ * Checks if a key is pressed alone.
+ * @param event The event of the pressed key.
+ * @returns False with Ctrl, Alt, Shift or Cmd.
+ */
+function isPlainKey({ altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent): boolean {
+    return !altKey && !ctrlKey && !metaKey && !shiftKey;
+}
+
+/**
  * Finds what a key does with Ctrl.
  * @param event The event of the pressed key.
  * @param isFlat False if the pattern is shown in 3D, where nothing can be selected.
@@ -63,7 +81,7 @@ function findCommand(event: KeyboardEvent, isFlat: boolean): Command | undefined
 }
 
 /**
- * Runs the keyboard shortcut of a pressed key, if any: a command with Ctrl, delete or clear.
+ * Runs the keyboard shortcut of a pressed key, if any: a command with Ctrl, a tool, delete or clear.
  * @param event The event of the pressed key.
  * @param editor The editor that shows the pattern.
  * @param project The project to edit.
@@ -86,5 +104,7 @@ export function runEditorShortcut(event: KeyboardEvent, editor: Editor, project:
         command(editor, project);
     } else if (isFlat && (event.key === 'Delete' || event.key === 'Backspace')) {
         project.eraseSelection();
+    } else if (isFlat && isPlainKey(event) && !isMenu(event.target)) {
+        editor.selectToolByKey(event.key.toLowerCase());
     }
 }

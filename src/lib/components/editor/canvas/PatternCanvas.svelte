@@ -88,7 +88,7 @@
         if (event.deltaY > 0) {
             direction = -1;
         }
-        view.changeZoom(direction, { x: event.offsetX - view.width / 2, y: event.offsetY - view.height / 2 });
+        view.changeZoom(direction, { x: event.offsetX, y: event.offsetY });
     }
 </script>
 

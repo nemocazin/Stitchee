@@ -29,8 +29,8 @@ async function createImage(): Promise<LoadedImage> {
  * @returns The state of the pointer.
  */
 function createPointer(column: number, row: number, change: Partial<ToolPointer> = {}): ToolPointer {
-    // The cells are 10 pixels wide, and there is a margin of 40 pixels around the pattern.
-    const point = { x: 45 + column * 10, y: 45 + row * 10 };
+    // The cells are 10 pixels wide, and there is a margin of 40 pixels around the pattern, and of 72 pixels at the top.
+    const point = { x: 45 + column * 10, y: 77 + row * 10 };
     return { isCommandPressed: false, isShiftPressed: false, movement: { x: 0, y: 0 }, point, ...change };
 }
 
@@ -63,7 +63,7 @@ describe('Editor', () => {
         project.startFromImage(await createImage(), 'flag.png');
         editor = new Editor(project);
         editor.view.width = 280;
-        editor.view.height = 180;
+        editor.view.height = 212;
     });
 
     it('should paste from the cell under the pointer, then use the select tool', () => {
@@ -78,10 +78,40 @@ describe('Editor', () => {
         expect(project.selection.cells).toEqual([115, 116, 117, 135, 136, 137, 155, 156, 157]);
         expect(countStitches('#FF0000')).toBe(109);
 
-        // Without the pointer, the middle of the view is used.
+        // Without the pointer, the middle of the pattern is used.
         editor.leave();
         editor.paste();
         expect(project.selection.cells).toEqual([110, 111, 112, 130, 131, 132, 150, 151, 152]);
+    });
+
+    it('should select a tool with its key', () => {
+        // Each tool has its own key.
+        expect(new Set(editor.tools.map(({ key }) => key)).size).toBe(editor.tools.length);
+        for (const { key, name } of editor.tools) {
+            editor.selectToolByKey(key);
+            expect(editor.tool.name).toBe(name);
+        }
+        editor.selectToolByKey('?');
+        expect(editor.tool.name).toBe('ruler');
+    });
+
+    it('should keep what the tool shows when its key is pressed again', () => {
+        editor.selectTool('select');
+        drag(createPointer(0, 0), createPointer(2, 2));
+        editor.selectToolByKey('v');
+        expect(project.selection.cells).toHaveLength(9);
+        editor.selectToolByKey('b');
+        expect(project.selection.cells).toEqual([]);
+    });
+
+    it('should not change the tool while it is used', () => {
+        editor.selectTool('draw');
+        editor.press(createPointer(0, 0), false);
+        editor.selectToolByKey('e');
+        expect(editor.tool.name).toBe('draw');
+        editor.release();
+        editor.selectToolByKey('e');
+        expect(editor.tool.name).toBe('erase');
     });
 
     it('should move the pattern', () => {

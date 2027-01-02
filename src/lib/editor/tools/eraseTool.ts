@@ -9,6 +9,7 @@ import type { PatternProject } from '$lib/project/patternProject.svelte';
 export class EraseTool extends StrokeTool implements EditorTool {
     readonly hasPencilOptions = false;
     readonly icon = EraserIcon;
+    readonly key = 'e';
     readonly label = m.tool_erase;
     readonly name = 'erase';
     readonly usesPencilColor = false;

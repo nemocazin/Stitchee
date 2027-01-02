@@ -1,6 +1,7 @@
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
-import { createImageFile, expectSize, renderPage } from './pageTesting';
+import { createImageFile, expectSize, getCellPosition, renderPage } from './pageTesting';
+import { VIEW_MARGIN_TOP } from '$lib/editor/editorView.svelte';
 
 describe('Drawing', () => {
     it('should draw with the pencil', async () => {
@@ -107,12 +108,21 @@ describe('Drawing', () => {
         await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
     });
 
-    it('should show all the stitches in a second row when the toolbar is narrow', async () => {
+    it('should show all the stitches in a row that does not move the pattern', async () => {
         await renderPage(1280, 720);
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        const getHeight = () => page.getByLabelText('Cross stitch pattern').element().getBoundingClientRect().height;
+        const height = getHeight();
         await page.getByRole('radio', { name: 'Draw' }).click();
         await expect.element(page.getByRole('button', { name: 'Bottom left corner' })).toBeVisible();
         await expect.element(page.getByRole('button', { name: 'More stitches' })).not.toBeInTheDocument();
+        expect(getHeight()).toBe(height);
+
+        // The row does not hide the top of the pattern, nor its frame.
+        const frameWidth = 10;
+        const row = page.getByRole('group', { name: 'Type of stitch' }).element().getBoundingClientRect();
+        const canvas = page.getByLabelText('Cross stitch pattern').element().getBoundingClientRect();
+        expect(canvas.top + VIEW_MARGIN_TOP - frameWidth).toBeGreaterThan(row.bottom);
     });
 
     it('should give the same width to all the display modes', async () => {
@@ -124,7 +134,8 @@ describe('Drawing', () => {
     });
 
     it('should move the stitches that do not fit in the toolbar to a menu', async () => {
-        await renderPage(1920, 1080);
+        // The smallest window.
+        await renderPage(1024, 720);
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
         await page.getByRole('radio', { name: 'Draw' }).click();
         await expect.element(page.getByRole('button', { name: 'Cross', exact: true })).toBeInTheDocument();
@@ -141,12 +152,7 @@ describe('Drawing', () => {
         await renderPage();
         await page.getByRole('radio', { name: 'Measure a distance' }).click();
         const canvas = page.getByLabelText('Cross stitch pattern');
-        const { height, width } = canvas.element().getBoundingClientRect();
-        const cell = (height - 80) / 50;
-        const getPosition = (column: number, row: number) => ({
-            x: width / 2 + (column + 0.5) * cell,
-            y: height / 2 + (row + 0.5) * cell,
-        });
+        const getPosition = (column: number, row: number) => getCellPosition({ columns: 50, rows: 50 }, column, row);
 
         await canvas.click({ position: getPosition(-4, 0) });
         await canvas.click({ position: getPosition(3, 5) });

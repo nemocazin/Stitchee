@@ -3,6 +3,7 @@
     import { untrack } from 'svelte';
     import ShadeArea from './ShadeArea.svelte';
     import { clamp } from '$lib/shared/clamp';
+    import Hint from '$lib/components/shared/Hint.svelte';
     import { Button } from '$lib/components/ui/button';
     import { Input } from '$lib/components/ui/input';
     import { parseHex, toHex } from '$lib/color/color';
@@ -130,9 +131,13 @@
         />
     </label>
     {#if onCopyStart}
-        <Button variant="outline" size="icon" onclick={onCopyStart} aria-label={m.color_pick()} title={m.color_pick()}>
-            <PipetteIcon />
-        </Button>
+        <Hint label={m.color_pick()}>
+            {#snippet children(props)}
+                <Button {...props} variant="outline" size="icon" onclick={onCopyStart} aria-label={m.color_pick()}>
+                    <PipetteIcon />
+                </Button>
+            {/snippet}
+        </Hint>
     {/if}
 </div>
 

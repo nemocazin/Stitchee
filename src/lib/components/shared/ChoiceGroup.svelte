@@ -1,5 +1,6 @@
 <script lang="ts" generics="Value extends string">
     import type { Component } from 'svelte';
+    import Hint from './Hint.svelte';
     import * as ToggleGroup from '$lib/components/ui/toggle-group';
     import { cn } from '$lib/utils';
 
@@ -7,11 +8,13 @@
      * A button of the group.
      * @property icon The icon of the button.
      * @property label The text of the button.
+     * @property shortcut The key that selects the value, if any. It is only shown with the hidden labels.
      * @property value The value selected by the button.
      */
     type Choice = {
         icon: Component;
         label: string;
+        shortcut?: string;
         value: Value;
     };
 
@@ -69,10 +72,14 @@
         aria-label={label}
         bind:value={(): string => value, select}
     >
-        {#each choices as { icon: Icon, label: choiceLabel, value: choiceValue } (choiceValue)}
-            <ToggleGroup.Item value={choiceValue} class={selectedClass} aria-label={choiceLabel} title={choiceLabel}>
-                <Icon />
-            </ToggleGroup.Item>
+        {#each choices as { icon: Icon, label: choiceLabel, shortcut, value: choiceValue } (choiceValue)}
+            <Hint label={choiceLabel} {shortcut}>
+                {#snippet children(props)}
+                    <ToggleGroup.Item {...props} value={choiceValue} class={selectedClass} aria-label={choiceLabel}>
+                        <Icon />
+                    </ToggleGroup.Item>
+                {/snippet}
+            </Hint>
         {/each}
     </ToggleGroup.Root>
 {:else}

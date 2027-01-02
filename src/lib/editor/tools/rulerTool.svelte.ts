@@ -24,6 +24,7 @@ export class RulerTool implements EditorTool {
     readonly cursor = 'crosshair';
     readonly hasPencilOptions = false;
     readonly icon = RulerIcon;
+    readonly key = 'r';
     readonly label = m.tool_ruler;
     readonly name = 'ruler';
     readonly usesPencilColor = false;

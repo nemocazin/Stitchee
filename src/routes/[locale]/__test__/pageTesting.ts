@@ -2,6 +2,8 @@ import { page } from 'vitest/browser';
 import { expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Page from '../+page.svelte';
+import { VIEW_MARGIN, VIEW_MARGIN_TOP } from '$lib/editor/editorView.svelte';
+import type { PatternSize } from '$lib/pattern/creation/patternSize';
 import '../../../styles/app.css';
 
 /**
@@ -45,6 +47,23 @@ export function readCenterColor(): number[] {
     }
     const pixel = canvas.getContext('2d')?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1);
     return Array.from(pixel?.data ?? []).slice(0, 3);
+}
+
+/**
+ * Finds the position of a cell on the canvas, when the whole pattern is shown.
+ * @param pattern The size of the pattern, in cells.
+ * @param column The number of columns from the center of the pattern.
+ * @param row The number of rows from the center of the pattern.
+ * @returns The position of the middle of the cell.
+ */
+export function getCellPosition(pattern: PatternSize, column: number, row: number): { x: number; y: number } {
+    const { height, width } = page.getByLabelText('Cross stitch pattern').element().getBoundingClientRect();
+    const availableHeight = height - VIEW_MARGIN_TOP - VIEW_MARGIN;
+    const cell = Math.min((width - VIEW_MARGIN * 2) / pattern.columns, availableHeight / pattern.rows);
+    return {
+        x: width / 2 + (column + 0.5) * cell,
+        y: VIEW_MARGIN_TOP + availableHeight / 2 + (row + 0.5) * cell,
+    };
 }
 
 /**

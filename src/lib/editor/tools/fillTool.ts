@@ -9,6 +9,7 @@ export class FillTool implements EditorTool {
     readonly cursor = 'crosshair';
     readonly hasPencilOptions = true;
     readonly icon = BucketIcon;
+    readonly key = 'g';
     readonly label = m.tool_fill;
     readonly name = 'fill';
     readonly usesPencilColor = true;

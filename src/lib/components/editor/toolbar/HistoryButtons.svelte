@@ -22,6 +22,7 @@
         onClick={() => {
             history.undo();
         }}
+        shortcut={m.shortcut({ key: 'Z' })}
     >
         <UndoIcon />
     </IconButton>
@@ -31,6 +32,7 @@
         onClick={() => {
             history.redo();
         }}
+        shortcut={m.shortcut({ key: 'Y' })}
     >
         <RedoIcon />
     </IconButton>
