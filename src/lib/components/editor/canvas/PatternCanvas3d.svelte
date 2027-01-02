@@ -1,9 +1,11 @@
 <script lang="ts">
     import MaximizeIcon from '@lucide/svelte/icons/maximize';
+    import { mode } from 'mode-watcher';
     import { ResultAsync } from 'neverthrow';
     import { onDestroy, onMount } from 'svelte';
     import IconButton from '$lib/components/shared/IconButton.svelte';
     import { m } from '$lib/generated/paraglide/messages.js';
+    import { FRAME_COLORS } from '$lib/pattern/drawing/fabricColors';
     import type { Pattern } from '$lib/pattern/pattern';
     import { log } from '$lib/shared/log';
     import type { PatternView3d, View3dError } from '$lib/view3d/patternView3d';
@@ -61,6 +63,9 @@
     });
     $effect(() => {
         view?.setPattern(pattern);
+    });
+    $effect(() => {
+        view?.setFrameColor(FRAME_COLORS[mode.current ?? 'light']);
     });
 </script>
 

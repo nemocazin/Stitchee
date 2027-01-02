@@ -49,6 +49,7 @@ function decodeProjectImage({ settings }: ProjectSnapshot): ResultAsync<ImageBit
  * @property hasUnsavedChanges True if the pattern is not the one of the file.
  * @property isBusy True while a file is read or written.
  * @property name The name of the file, or undefined if the project has none.
+ * @property title The name of the file, or the one to suggest for it.
  */
 export class ProjectFile {
     #file = $state.raw<SavedFile>();
@@ -71,6 +72,7 @@ export class ProjectFile {
     readonly canSave = $derived.by(() => !this.#isBusy && this.#project.pattern !== undefined);
     readonly hasUnsavedChanges = $derived.by(() => this.#project.history.position !== this.#savedPosition);
     readonly name = $derived(this.#location?.name);
+    readonly title = $derived.by(() => this.name ?? getProjectTitle(this.#project.settings.fileName));
 
     /**
      * Creates a project that is not saved yet.
@@ -153,7 +155,7 @@ export class ProjectFile {
         // The project can still be edited while it is being saved.
         const { history, startId } = this.#project;
         const { position } = history;
-        const name = this.name ?? getProjectTitle(snapshot.settings.fileName);
+        const name = this.title;
 
         this.#isBusy = true;
         const result = await encodeProject(snapshot)

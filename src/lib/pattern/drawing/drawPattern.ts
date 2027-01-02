@@ -1,6 +1,6 @@
 import type { PatternImages } from './createPatternImages';
 import { drawSquares, drawStitches } from './drawStitches';
-import { FABRIC_COLOR, FRAME_COLOR } from './fabricColors';
+import { FABRIC_COLOR } from './fabricColors';
 import type { Pattern } from '../pattern';
 import { getVisibleStitches, type PatternView, type VisibleStitches } from './patternView';
 import { drawSelectionOutline } from './selectionOutline';
@@ -134,7 +134,7 @@ export function drawPattern(
 
     // Draw the frame around the fabric, so that it does not hide the stitches along the edges.
     traceFabric(context, pattern, view, FRAME_WIDTH / 2);
-    context.strokeStyle = FRAME_COLOR;
+    context.strokeStyle = view.frameColor;
     context.lineWidth = FRAME_WIDTH;
     context.lineJoin = 'round';
     context.stroke();

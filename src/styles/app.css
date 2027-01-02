@@ -4,7 +4,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Pale pink theme: every neutral is slightly tinted with the hue of the primary color. */
+/*
+ * Pale pink theme: every neutral is slightly tinted with the hue of the primary color.
+ * The pinks are the ones of the logo. The stitches give the primary color and the ring, and its background gives the
+ * color of what is selected. The primary color is kept for the main actions and the sliders, so that they stand out.
+ */
 :root {
     --radius: 0.75rem;
     --background: oklch(0.965 0.016 5);
@@ -13,8 +17,10 @@
     --card-foreground: oklch(0.29 0.045 5);
     --popover: oklch(0.993 0.004 5);
     --popover-foreground: oklch(0.29 0.045 5);
-    --primary: oklch(0.875 0.06 5);
-    --primary-foreground: oklch(0.31 0.08 5);
+    --primary: oklch(0.552 0.179 9);
+    --primary-foreground: oklch(1 0 0);
+    --selected: oklch(0.87 0.065 4);
+    --selected-foreground: oklch(0.43 0.15 9);
     --secondary: oklch(0.94 0.028 5);
     --secondary-foreground: oklch(0.33 0.06 5);
     --muted: oklch(0.94 0.024 5);
@@ -24,7 +30,7 @@
     --destructive: oklch(0.56 0.21 27);
     --border: oklch(0.905 0.028 5);
     --input: oklch(0.86 0.04 5);
-    --ring: oklch(0.72 0.12 5);
+    --ring: oklch(0.66 0.185 7);
 }
 
 .dark {
@@ -34,8 +40,10 @@
     --card-foreground: oklch(0.94 0.014 5);
     --popover: oklch(0.26 0.02 355);
     --popover-foreground: oklch(0.94 0.014 5);
-    --primary: oklch(0.875 0.06 5);
-    --primary-foreground: oklch(0.27 0.07 5);
+    --primary: oklch(0.552 0.179 9);
+    --primary-foreground: oklch(1 0 0);
+    --selected: oklch(0.42 0.125 5);
+    --selected-foreground: oklch(0.86 0.085 5);
     --secondary: oklch(0.29 0.025 355);
     --secondary-foreground: oklch(0.94 0.014 5);
     --muted: oklch(0.29 0.025 355);
@@ -45,7 +53,7 @@
     --destructive: oklch(0.7 0.18 22);
     --border: oklch(0.31 0.025 355);
     --input: oklch(0.38 0.03 355);
-    --ring: oklch(0.72 0.12 5);
+    --ring: oklch(0.66 0.185 7);
 }
 
 @theme inline {
@@ -71,6 +79,8 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
+    --color-selected: var(--selected);
+    --color-selected-foreground: var(--selected-foreground);
 }
 
 @layer base {

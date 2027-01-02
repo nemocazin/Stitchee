@@ -28,11 +28,11 @@
 
 <Dialog.Root>
     <Dialog.Trigger
-        class={buttonVariants({ size: 'icon', variant: 'ghost' })}
+        class={buttonVariants({ class: 'size-11', variant: 'ghost' })}
         aria-label={m.options()}
         title={m.options()}
     >
-        <OptionsIcon />
+        <OptionsIcon class="size-5" />
     </Dialog.Trigger>
 
     <!-- The close button of the component is not translated, so it is replaced by the one of the header. -->

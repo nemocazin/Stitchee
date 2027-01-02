@@ -2,6 +2,7 @@ import {
     DoubleSide,
     ExtrudeGeometry,
     Mesh,
+    MeshLambertMaterial,
     MeshStandardMaterial,
     Path,
     Shape,
@@ -9,7 +10,6 @@ import {
     type Texture,
 } from 'three';
 import type { Fabric } from '$lib/pattern/cellPosition';
-import { FRAME_COLOR } from '$lib/pattern/drawing/fabricColors';
 
 /** Space between the cells and the frame, in cells. */
 const FABRIC_MARGIN = 0.5;
@@ -54,17 +54,40 @@ function traceFabric<Outline extends Path>(path: Outline, { columns, rows, shape
 }
 
 /**
+ * The materials of the fabric, which stay the same when its size changes.
+ * @property cloth The material of the fabric.
+ * @property frame The material of the frame.
+ */
+export type FabricMaterials = {
+    cloth: MeshStandardMaterial;
+    frame: MeshLambertMaterial;
+};
+
+/**
+ * Creates the materials of the fabric.
+ * @param texture The texture of a cell.
+ * @returns The materials. The color of the frame has to be set.
+ */
+export function createFabricMaterials(texture: Texture): FabricMaterials {
+    return {
+        cloth: new MeshStandardMaterial({ map: texture, roughness: 1, side: DoubleSide }),
+        // It does not reflect the light, which would make a dark color look gray.
+        frame: new MeshLambertMaterial(),
+    };
+}
+
+/**
  * Creates the fabric and its frame.
  * @param fabric The fabric.
- * @param texture The texture of a cell. It is moved to match the cells.
+ * @param materials The materials of the fabric. The texture is moved to match the cells.
  * @returns The fabric, then the frame.
  */
-export function createFabric(fabric: Fabric, texture: Texture): Mesh[] {
+export function createFabric(fabric: Fabric, materials: FabricMaterials): Mesh[] {
     // The texture starts at the center, which is in the middle of a cell when their number is odd.
-    texture.offset.set((fabric.columns / 2) % 1, (fabric.rows / 2) % 1);
+    materials.cloth.map?.offset.set((fabric.columns / 2) % 1, (fabric.rows / 2) % 1);
     const cloth = new Mesh(
         new ShapeGeometry(traceFabric(new Shape(), fabric, FABRIC_MARGIN), CIRCLE_PARTS),
-        new MeshStandardMaterial({ map: texture, roughness: 1, side: DoubleSide }),
+        materials.cloth,
     );
     cloth.receiveShadow = true;
 
@@ -80,7 +103,7 @@ export function createFabric(fabric: Fabric, texture: Texture): Mesh[] {
             curveSegments: CIRCLE_PARTS,
             depth: width * 0.8,
         }),
-        new MeshStandardMaterial({ color: FRAME_COLOR, roughness: 0.5 }),
+        materials.frame,
     );
     frame.position.z = -width * 0.4;
     frame.castShadow = true;

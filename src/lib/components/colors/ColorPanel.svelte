@@ -132,7 +132,7 @@
                 {#each colorGroups as { count, hex, index, indexes } (index)}
                     <li
                         class={[
-                            '-mx-2 flex items-center gap-3 border-b px-2 py-3 last:border-b-0',
+                            '-mx-2 flex items-center gap-3 px-2 py-3',
                             { 'rounded-lg bg-accent ring-2 ring-ring ring-inset': hex === activeColor },
                         ]}
                         aria-current={hex === activeColor}

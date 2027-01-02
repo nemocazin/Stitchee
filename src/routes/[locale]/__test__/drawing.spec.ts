@@ -107,8 +107,24 @@ describe('Drawing', () => {
         await expect.element(page.getByText('7,199 stitches')).toBeInTheDocument();
     });
 
+    it('should show all the stitches in a second row when the toolbar is narrow', async () => {
+        await renderPage(1280, 720);
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await page.getByRole('radio', { name: 'Draw' }).click();
+        await expect.element(page.getByRole('button', { name: 'Bottom left corner' })).toBeVisible();
+        await expect.element(page.getByRole('button', { name: 'More stitches' })).not.toBeInTheDocument();
+    });
+
+    it('should give the same width to all the display modes', async () => {
+        await renderPage();
+        const widths = ['Pixels', 'Stitches', '3D'].map(name =>
+            Math.round(page.getByRole('radio', { exact: true, name }).element().getBoundingClientRect().width),
+        );
+        expect(new Set(widths).size).toBe(1);
+    });
+
     it('should move the stitches that do not fit in the toolbar to a menu', async () => {
-        await renderPage(1500, 900);
+        await renderPage(1920, 1080);
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
         await page.getByRole('radio', { name: 'Draw' }).click();
         await expect.element(page.getByRole('button', { name: 'Cross', exact: true })).toBeInTheDocument();

@@ -1,6 +1,7 @@
 import type { ColorMode } from '../colorMode';
 import { createPatternImages } from '$lib/pattern/drawing/createPatternImages';
 import { drawPattern } from '$lib/pattern/drawing/drawPattern';
+import { FRAME_COLORS } from '$lib/pattern/drawing/fabricColors';
 import type { Pattern } from '$lib/pattern/pattern';
 
 /** Longest side of the preview, in pixels. It is printed on a part of a page only. */
@@ -36,6 +37,7 @@ export function createPreview(pattern: Pattern, colorMode: ColorMode): Preview {
     const view = {
         cell,
         displayMode: 'stitches' as const,
+        frameColor: FRAME_COLORS.light,
         height: rows * cell + FRAME_MARGIN * 2,
         pixelRatio: PIXEL_RATIO,
         width: columns * cell + FRAME_MARGIN * 2,

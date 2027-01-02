@@ -21,7 +21,7 @@
 <Button
     variant="ghost"
     size="icon"
-    class="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+    class="aria-pressed:bg-selected aria-pressed:text-selected-foreground"
     aria-label={label}
     aria-pressed={isPressed}
     title={label}

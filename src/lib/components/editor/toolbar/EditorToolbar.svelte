@@ -17,7 +17,7 @@
     import type { PatternProject } from '$lib/project/patternProject.svelte';
 
     /** Width from which all the buttons fit with the labels of the display modes, in pixels. */
-    const MIN_LABELS_WIDTH = 1170;
+    const MIN_LABELS_WIDTH = 1220;
 
     /**
      * @property display How the app is displayed.
@@ -48,7 +48,10 @@
 </script>
 
 <div
-    class={['flex h-16 shrink-0 items-center border-b bg-card', { 'gap-2 px-3': isCompact, 'gap-3 px-5': !isCompact }]}
+    class={[
+        'relative flex min-h-16 shrink-0 items-center border-b bg-card',
+        { 'flex-wrap gap-2 p-2': isCompact, 'gap-3 px-5': !isCompact },
+    ]}
     bind:clientWidth={width}
 >
     <!-- Without any gap here, so that the tools do not jump when the button appears. -->
@@ -86,10 +89,6 @@
 
     <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
 
-    <HistoryButtons {history} />
-
-    <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
-
     <!-- Display mode -->
     <ChoiceGroup
         isIconOnly={isCompact}
@@ -105,14 +104,29 @@
         }}
     />
 
-    <!-- Placed after the other buttons, so that they do not move when another tool is selected. -->
+    <!-- Placed after the other buttons, so that they do not move when another tool is selected.
+        Without enough space, it is a second row over the view, which keeps its size. -->
     {#if pattern && display.flatMode && editor.tool.hasPencilOptions}
-        <PencilOptions hasMirror={editor.tool.mirror !== undefined} palette={pattern.palette} {pencil} />
-    {/if}
-
-    {#if display.flatMode}
-        <div class="ml-auto">
-            <ZoomControls isDisabled={!pattern} view={editor.view} />
+        {#if !isCompact}
+            <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+        {/if}
+        <div
+            class={[
+                'flex items-center',
+                {
+                    'absolute inset-x-0 top-full z-10 h-12 gap-2 border-b bg-card px-2': isCompact,
+                    'min-w-0 flex-1 gap-3': !isCompact,
+                },
+            ]}
+        >
+            <PencilOptions hasMirror={editor.tool.mirror !== undefined} palette={pattern.palette} {pencil} />
         </div>
     {/if}
+
+    <!-- History and zoom -->
+    <div class={['ml-auto flex shrink-0 items-center', { 'gap-1': isCompact, 'gap-3': !isCompact }]}>
+        <HistoryButtons {history} />
+        <Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
+        <ZoomControls {isCompact} isDisabled={!pattern || !display.flatMode} view={editor.view} />
+    </div>
 </div>

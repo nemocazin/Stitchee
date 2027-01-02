@@ -7,15 +7,17 @@
     import { m } from '$lib/generated/paraglide/messages.js';
 
     /**
+     * @property isCompact True to hide the percentage.
      * @property isDisabled True if there is no pattern to zoom on.
      * @property view The zoom and the position of the pattern.
      */
     type Props = {
+        isCompact: boolean;
         isDisabled: boolean;
         view: EditorView;
     };
 
-    const { isDisabled, view }: Props = $props();
+    const { isCompact, isDisabled, view }: Props = $props();
 </script>
 
 <div class="flex items-center gap-1">
@@ -28,7 +30,11 @@
     >
         <ZoomOutIcon />
     </IconButton>
-    <span class="w-14 text-center text-sm tabular-nums">{Math.round(view.zoom * 100)}%</span>
+    {#if !isCompact}
+        <span class={['w-14 text-center text-sm tabular-nums', { 'opacity-50': isDisabled }]}>
+            {Math.round(view.zoom * 100)}%
+        </span>
+    {/if}
     <IconButton
         isDisabled={isDisabled || !view.canZoomIn}
         label={m.zoom_in()}

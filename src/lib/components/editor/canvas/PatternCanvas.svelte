@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { mode } from 'mode-watcher';
     import MirrorOverlay from './MirrorOverlay.svelte';
     import RulerOverlay from './RulerOverlay.svelte';
     import SelectionMarquee from './SelectionMarquee.svelte';
@@ -8,6 +9,7 @@
     import { m } from '$lib/generated/paraglide/messages.js';
     import { createPatternImages } from '$lib/pattern/drawing/createPatternImages';
     import { drawPattern } from '$lib/pattern/drawing/drawPattern';
+    import { FRAME_COLORS } from '$lib/pattern/drawing/fabricColors';
     import { createSelectionOutline } from '$lib/pattern/drawing/selectionOutline';
     import type { DisplayMode, Pattern } from '$lib/pattern/pattern';
 
@@ -35,10 +37,11 @@
     const images = $derived(createPatternImages(pattern));
     const selectionOutline = $derived(createSelectionOutline(selectedCells, pattern.columns));
 
-    // Draw the pattern again each time it changes, or is moved or resized.
+    // Draw the pattern again each time it changes, or is moved or resized, and when the theme changes.
     $effect(() => {
         const { cell, height, origin, width } = view;
-        const patternView = { cell, displayMode, height, pixelRatio, width, x: origin.x, y: origin.y };
+        const frameColor = FRAME_COLORS[mode.current ?? 'light'];
+        const patternView = { cell, displayMode, frameColor, height, pixelRatio, width, x: origin.x, y: origin.y };
         drawPattern(canvas, pattern, images, patternView, selectionOutline);
     });
 

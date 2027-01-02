@@ -56,9 +56,7 @@
         }
     }
 
-    const itemClass = $derived(
-        cn('data-[state=on]:bg-primary data-[state=on]:text-primary-foreground', isFullWidth && 'flex-1'),
-    );
+    const selectedClass = 'data-[state=on]:bg-selected data-[state=on]:text-selected-foreground';
 </script>
 
 {#if isIconOnly}
@@ -72,23 +70,26 @@
         bind:value={(): string => value, select}
     >
         {#each choices as { icon: Icon, label: choiceLabel, value: choiceValue } (choiceValue)}
-            <ToggleGroup.Item value={choiceValue} class={itemClass} aria-label={choiceLabel} title={choiceLabel}>
+            <ToggleGroup.Item value={choiceValue} class={selectedClass} aria-label={choiceLabel} title={choiceLabel}>
                 <Icon />
             </ToggleGroup.Item>
         {/each}
     </ToggleGroup.Root>
 {:else}
+    <!-- All the buttons are as wide as the longest label. -->
     <ToggleGroup.Root
         type="single"
         disabled={isDisabled}
-        size="lg"
-        variant="outline"
-        class={cn(isFullWidth && 'w-full')}
+        spacing={1}
+        class={cn(
+            'grid auto-cols-fr grid-flow-col rounded-lg bg-background p-0.5 ring-1 ring-border ring-inset',
+            isFullWidth && 'w-full',
+        )}
         aria-label={label}
         bind:value={(): string => value, select}
     >
         {#each choices as { icon: Icon, label: choiceLabel, value: choiceValue } (choiceValue)}
-            <ToggleGroup.Item value={choiceValue} class={itemClass}>
+            <ToggleGroup.Item value={choiceValue} class={selectedClass}>
                 <Icon />
                 {choiceLabel}
             </ToggleGroup.Item>
