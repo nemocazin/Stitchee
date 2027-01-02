@@ -12,7 +12,8 @@ describe('3D view', () => {
         await expect.element(view).toHaveAttribute('aria-busy', 'false');
         await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
         await expect.element(page.getByRole('radio', { name: 'Draw' })).toBeDisabled();
-        await page.getByRole('button', { name: 'Reset the view' }).click();
+        await expect.element(page.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
+        await page.getByRole('button', { name: 'Fit to view' }).click();
 
         await page.getByRole('radio', { exact: true, name: 'Stitches' }).click();
         await expect.element(view).not.toBeInTheDocument();

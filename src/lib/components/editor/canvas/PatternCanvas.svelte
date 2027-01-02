@@ -9,7 +9,7 @@
     import { m } from '$lib/generated/paraglide/messages.js';
     import { createPatternImages } from '$lib/pattern/drawing/createPatternImages';
     import { drawPattern } from '$lib/pattern/drawing/drawPattern';
-    import { FRAME_COLORS } from '$lib/pattern/drawing/fabricColors';
+    import { getFrameColor } from '$lib/pattern/drawing/fabricColors';
     import { createSelectionOutline } from '$lib/pattern/drawing/selectionOutline';
     import type { DisplayMode, Pattern } from '$lib/pattern/pattern';
 
@@ -40,7 +40,7 @@
     // Draw the pattern again each time it changes, or is moved or resized, and when the theme changes.
     $effect(() => {
         const { cell, height, origin, width } = view;
-        const frameColor = FRAME_COLORS[mode.current ?? 'light'];
+        const frameColor = getFrameColor(mode.current);
         const patternView = { cell, displayMode, frameColor, height, pixelRatio, width, x: origin.x, y: origin.y };
         drawPattern(canvas, pattern, images, patternView, selectionOutline);
     });
