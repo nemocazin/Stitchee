@@ -1,6 +1,6 @@
 import { fromThrowable, type Result } from 'neverthrow';
 import { DirectionalLight, HemisphereLight, Scene, Vector3, WebGLRenderer, type Mesh } from 'three';
-import { createFabric, getFrameMargin } from './createFabric';
+import { createFabric, createFabricMaterials, getFrameMargin } from './createFabric';
 import { createThreadMaterials, createThreads } from './createThreads';
 import { OrbitCamera } from './orbitCamera';
 import { createFabricTexture, createThreadTexture } from './textures';
@@ -26,8 +26,8 @@ export class PatternView3d {
     readonly #camera: OrbitCamera;
     readonly #canvas: HTMLCanvasElement;
     #fabric: Fabric | undefined;
+    readonly #fabricMaterials = createFabricMaterials(createFabricTexture());
     #fabricMeshes: Mesh[] = [];
-    readonly #fabricTexture = createFabricTexture();
     #frameRequest: number | undefined;
     readonly #light = new DirectionalLight('white', 2.6);
     readonly #renderer: WebGLRenderer;
@@ -41,7 +41,10 @@ export class PatternView3d {
      */
     constructor(canvas: HTMLCanvasElement) {
         this.#renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
-        this.#fabricTexture.anisotropy = this.#renderer.capabilities.getMaxAnisotropy();
+        const fabricTexture = this.#fabricMaterials.cloth.map;
+        if (fabricTexture) {
+            fabricTexture.anisotropy = this.#renderer.capabilities.getMaxAnisotropy();
+        }
 
         // The light does not move, so the shadows only change with the pattern.
         this.#renderer.shadowMap.enabled = true;
@@ -79,6 +82,15 @@ export class PatternView3d {
             this.#camera.fit(this.#fabric, getFrameMargin(this.#fabric));
             this.#requestFrame();
         }
+    }
+
+    /**
+     * Changes the color of the frame.
+     * @param color The color, as #RRGGBB.
+     */
+    setFrameColor(color: string): void {
+        this.#fabricMaterials.frame.color.set(color);
+        this.#requestFrame();
     }
 
     /**
@@ -122,11 +134,13 @@ export class PatternView3d {
         this.#canvas.removeEventListener('webglcontextrestored', this.#drawAgain);
         this.#camera.dispose();
         this.#remove(this.#threads);
-        this.#removeFabric();
+        this.#remove(this.#fabricMeshes);
         this.#threadMaterials.surface.map?.dispose();
         this.#threadMaterials.surface.dispose();
         this.#threadMaterials.depth.dispose();
-        this.#fabricTexture.dispose();
+        this.#fabricMaterials.cloth.map?.dispose();
+        this.#fabricMaterials.cloth.dispose();
+        this.#fabricMaterials.frame.dispose();
         this.#light.dispose();
         this.#renderer.dispose();
     }
@@ -136,9 +150,9 @@ export class PatternView3d {
      * @param fabric The new fabric.
      */
     #setFabric(fabric: Fabric): void {
-        this.#removeFabric();
+        this.#remove(this.#fabricMeshes);
         this.#fabric = fabric;
-        this.#fabricMeshes = createFabric(fabric, this.#fabricTexture);
+        this.#fabricMeshes = createFabric(fabric, this.#fabricMaterials);
         this.#scene.add(...this.#fabricMeshes);
 
         // The light must cover the whole pattern.
@@ -155,17 +169,6 @@ export class PatternView3d {
         camera.far = size * 2.5 + 10;
         camera.updateProjectionMatrix();
         this.resetView();
-    }
-
-    /** Removes the fabric and its frame, whose materials are not shared. */
-    #removeFabric(): void {
-        this.#remove(this.#fabricMeshes);
-        for (const { material } of this.#fabricMeshes) {
-            for (const part of [material].flat()) {
-                part.dispose();
-            }
-        }
-        this.#fabricMeshes = [];
     }
 
     /**

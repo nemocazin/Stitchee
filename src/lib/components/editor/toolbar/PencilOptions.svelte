@@ -63,8 +63,6 @@
     }
 </script>
 
-<Separator orientation="vertical" class="data-vertical:h-6 data-vertical:self-center" />
-
 <!-- Color -->
 <Popover.Root>
     <Popover.Trigger

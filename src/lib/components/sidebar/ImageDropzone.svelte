@@ -132,7 +132,7 @@
 <!-- Zone to drop or select a file -->
 <label
     class={cn(
-        'flex h-52 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-input bg-background px-4 text-center transition-colors',
+        'flex h-44 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-input bg-background px-4 text-center transition-colors',
         'hover:border-ring hover:bg-accent/50 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
         isDragging && 'border-ring bg-accent',
     )}
@@ -141,7 +141,7 @@
     ondrop={handleDrop}
 >
     <input type="file" accept={ACCEPTED_EXTENSIONS.join(',')} class="sr-only" onchange={handleFileSelect} />
-    <span class="mb-2 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
+    <span class="mb-2 grid size-12 place-items-center rounded-full bg-selected text-selected-foreground">
         <ImageUpIcon class="size-6" />
     </span>
     <span class="max-w-full truncate text-sm font-medium">{fileName ?? m.import_action()}</span>

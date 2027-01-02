@@ -5,6 +5,7 @@ import type { DisplayMode, Pattern } from '../pattern';
  * The view in which a pattern is drawn. Everything is in CSS pixels.
  * @property cell The size of a stitch.
  * @property displayMode How the pattern is displayed.
+ * @property frameColor The color of the frame around the fabric.
  * @property height The height of the view.
  * @property pixelRatio The number of device pixels per CSS pixel.
  * @property width The width of the view.
@@ -14,6 +15,7 @@ import type { DisplayMode, Pattern } from '../pattern';
 export type PatternView = {
     cell: number;
     displayMode: DisplayMode;
+    frameColor: string;
     height: number;
     pixelRatio: number;
     width: number;

@@ -3,14 +3,13 @@
     import HideSidebarIcon from '@lucide/svelte/icons/panel-left-close';
     import SquareIcon from '@lucide/svelte/icons/square';
     import { onDestroy } from 'svelte';
-    import { version } from '$app/environment';
     import ExportDialog from './ExportDialog.svelte';
     import ImageDropzone from './ImageDropzone.svelte';
     import OptionsDialog from './OptionsDialog.svelte';
     import ResolutionSettings from './ResolutionSettings.svelte';
     import ThemeToggle from './ThemeToggle.svelte';
     import logo from '$lib/assets/logo.svg';
-    import ProjectActions from '$lib/components/project/ProjectActions.svelte';
+    import ProjectMenu from '$lib/components/project/ProjectMenu.svelte';
     import ChoiceGroup from '$lib/components/shared/ChoiceGroup.svelte';
     import IconButton from '$lib/components/shared/IconButton.svelte';
     import { Slider } from '$lib/components/ui/slider';
@@ -93,7 +92,7 @@
         </header>
 
         <div class="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto p-5">
-            <ProjectActions {file} {onNew} {onOpen} />
+            <ProjectMenu {file} {onNew} {onOpen} />
 
             <!-- Import -->
             <section class="flex flex-col gap-3">
@@ -142,14 +141,11 @@
                     }}
                 />
             </section>
-
-            <ExportDialog {fileName} {pattern} />
         </div>
 
-        <footer
-            class="flex shrink-0 items-center justify-between border-t py-1 pr-3 pl-5 text-xs text-muted-foreground"
-        >
-            {m.version({ version })}
+        <!-- Always visible, even when the settings are scrolled. -->
+        <footer class="flex shrink-0 gap-2 border-t px-5 py-4">
+            <ExportDialog {fileName} {pattern} />
             <OptionsDialog />
         </footer>
     </div>

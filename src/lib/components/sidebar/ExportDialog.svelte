@@ -79,7 +79,12 @@
 >
     <Dialog.Trigger disabled={isEmpty}>
         {#snippet child({ props })}
-            <Button {...props} size="lg" class="h-11 shrink-0">
+            <!-- It is gray when it is disabled, because a paler pink looks like a button that can be used. -->
+            <Button
+                {...props}
+                size="lg"
+                class="h-11 flex-1 disabled:bg-foreground/10 disabled:text-foreground/45 disabled:opacity-100"
+            >
                 <DownloadIcon />
                 {m.export()}
             </Button>

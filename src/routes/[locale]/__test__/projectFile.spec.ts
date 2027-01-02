@@ -24,7 +24,7 @@ describe('Project file', () => {
         await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
         await expect.element(page.getByText('Unsaved changes')).toBeInTheDocument();
         await userEvent.keyboard('{Control>}s{/Control}');
-        await expect.element(page.getByText('Roses')).toBeInTheDocument();
+        await expect.element(page.getByRole('button', { name: 'Roses' })).toHaveTextContent('Saved');
 
         // Change the pattern, then go back to the saved one.
         await page.getByRole('radio', { name: 'Circle' }).click();
@@ -40,10 +40,25 @@ describe('Project file', () => {
         await expect.element(alert).not.toBeInTheDocument();
     });
 
+    it('should save a project with the button, then in another file with the menu', async () => {
+        await renderPage();
+        await page.getByLabelText('Drop an image here').upload(await createImageFile('cat.png'));
+        await page.getByRole('button', { exact: true, name: 'Save' }).click();
+        await page.getByRole('button', { name: 'Roses' }).click();
+        await page.getByRole('menuitem', { name: 'Save as' }).click();
+        await expect
+            .poll(() => saveProject.mock.calls.map(([{ name, path }]) => ({ name, path })))
+            .toEqual([
+                { name: 'cat', path: undefined },
+                { name: 'Roses', path: undefined },
+            ]);
+    });
+
     it('should explain why a file cannot be opened', async () => {
         await renderPage();
         openProject.mockResolvedValue({ data: new Uint8Array(9), location, status: 'opened' });
-        await page.getByRole('button', { exact: true, name: 'Open' }).click();
+        await page.getByRole('button', { name: 'My pattern' }).click();
+        await page.getByRole('menuitem', { name: 'Open' }).click();
         const alert = page.getByRole('alertdialog', { name: 'This project cannot be opened' });
         await expect.element(alert).toHaveTextContent('"Roses" is damaged');
         await page.getByRole('button', { name: 'OK' }).click();
@@ -60,11 +75,12 @@ describe('Project file', () => {
         await expect.element(alert).not.toBeInTheDocument();
         await expectSize(120, 60);
 
-        await page.getByRole('button', { exact: true, name: 'New' }).click();
+        await page.getByRole('button', { name: 'Unsaved changes' }).click();
+        await page.getByRole('menuitem', { name: 'New' }).click();
         await alert.getByRole('button', { name: "Don't save" }).click();
         await expectSize(50, 50);
         await expect.element(page.getByText('Drop an image here')).toBeInTheDocument();
-        await expect.element(page.getByText('Unsaved changes')).not.toBeInTheDocument();
+        await expect.element(page.getByText('New project')).toBeInTheDocument();
     });
 
     it('should only ask before importing an image if some work would be lost', async () => {
